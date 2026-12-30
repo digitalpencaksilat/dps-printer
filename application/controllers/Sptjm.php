@@ -179,6 +179,11 @@ class Sptjm extends MY_Controller
         return $this->batch_download('Sptjm_jobs', $id, $artifact);
     }
 
+    public function generate_hapus($id = null)
+    {
+        return $this->batch_delete('Sptjm_jobs', $id);
+    }
+
     public function daftar($jenis = null)
     {
         if (!in_array($jenis, ['tanding', 'seni'], true)) show_404();

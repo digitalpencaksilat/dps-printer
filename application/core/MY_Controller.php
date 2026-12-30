@@ -177,6 +177,15 @@ class MY_Controller extends CI_Controller
         });
     }
 
+    protected function batch_delete($library, $id)
+    {
+        return $this->batch_request($library, 'POST', function ($jobs, $owner) use ($id) {
+            return $jobs->delete($owner, $id)
+                ? $this->batch_json(['ok' => true])
+                : $this->batch_json(['ok' => false, 'message' => 'Batch tidak ditemukan.'], 404);
+        });
+    }
+
     private function batch_request($library, $method, callable $action)
     {
         if (!($owner = $this->batch_owner())) {

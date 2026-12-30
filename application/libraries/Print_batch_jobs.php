@@ -159,7 +159,9 @@ abstract class Print_batch_jobs
             return null;
         }
         $type = 'application/zip';
-        $fallback = $name = static::LABEL . '-Batch-' . $id . '.zip';
+        // Waktu batch selesai, sehingga nama tetap sama saat diunduh ulang.
+        $fallback = $name = static::LABEL . '-' . date('Y-m-d-Hi', filemtime($dir . '/result.json'))
+            . '-' . count($result['files']) . '-peserta.zip';
         $path = $dir . '/result.zip';
         if ($artifact !== 'zip') {
             if (strlen($artifact) > strlen((string) count($result['files']))) {
@@ -175,6 +177,50 @@ abstract class Print_batch_jobs
             $path = $dir . '/' . $artifact . '.pdf';
         }
         return is_file($path) && !is_link($path) ? compact('path', 'type', 'fallback', 'name') : null;
+    }
+
+    /** Hapus riwayat beserta file hasil. False jika batch tidak ditemukan untuk pemilik ini. */
+    public function delete($owner, $id)
+    {
+        $storage = $this->storage();
+        $job = $this->lookup($owner, $id, $storage, false);
+        if (!$job) {
+            return false;
+        }
+        if (in_array($job['status'], ['queued', 'processing'], true) && $this->worker_alive()) {
+            throw new InvalidArgumentException('Batch masih diproses. Tunggu sampai selesai.');
+        }
+        // Manifest antrean dihapus terakhir supaya batch yang gagal terhapus tetap tampil.
+        $this->remove($storage . '/' . $id, 'result.json');
+        $this->remove($this->queue . '/' . $id, 'manifest.json');
+        return true;
+    }
+
+    /** Hapus folder batch tanpa mengikuti symlink; $last dihapus paling akhir. */
+    private function remove($dir, $last = null)
+    {
+        if (is_link($dir) || !is_dir($dir)) {
+            return;
+        }
+        $names = @scandir($dir);
+        if ($names === false) {
+            throw new RuntimeException('Cannot read batch directory ' . $dir);
+        }
+        $names = array_diff($names, ['.', '..']);
+        usort($names, static function ($a, $b) use ($last) {
+            return ($a === $last) <=> ($b === $last);
+        });
+        foreach ($names as $name) {
+            $path = $dir . '/' . $name;
+            if (is_dir($path) && !is_link($path)) {
+                $this->remove($path);
+            } elseif (!@unlink($path)) {
+                throw new RuntimeException('Cannot delete batch file ' . $path);
+            }
+        }
+        if (!@rmdir($dir)) {
+            throw new RuntimeException('Cannot delete batch directory ' . $dir);
+        }
     }
 
     private function lookup($owner, $id, $storage, $details)

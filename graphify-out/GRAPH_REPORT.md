@@ -1,17 +1,17 @@
 # Graph Report - dps-printer  (2026-12-30)
 
 ## Corpus Check
-- 122 files · ~39,102 words
+- 122 files · ~39,458 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 6 file(s) not represented in the graph (top: (none) 6)
 
 ## Summary
-- 546 nodes · 720 edges · 105 communities (15 shown, 90 thin omitted)
+- 557 nodes · 743 edges · 105 communities (15 shown, 90 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 15 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d336c035`
+- Built from commit: `b2ce4dbe`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -52,10 +52,10 @@
 - CLAUDE.md
 
 ## God Nodes (most connected - your core abstractions)
-1. `Printer` - 25 edges
-2. `Sptjm` - 25 edges
-3. `MY_Controller` - 24 edges
-4. `Print_batch_jobs` - 23 edges
+1. `Printer` - 26 edges
+2. `Sptjm` - 26 edges
+3. `Print_batch_jobs` - 25 edges
+4. `MY_Controller` - 25 edges
 5. `Printer_model` - 22 edges
 6. `Sptjm_model` - 21 edges
 7. `MY_Model` - 15 edges
@@ -66,14 +66,14 @@
 ## Surprising Connections (you probably didn't know these)
 - `Printer` --inherits--> `MY_Controller`  [EXTRACTED]
   application/controllers/Printer.php → application/core/MY_Controller.php
-- `Sptjm` --inherits--> `MY_Controller`  [EXTRACTED]
-  application/controllers/Sptjm.php → application/core/MY_Controller.php
-- `Config` --inherits--> `MY_Controller`  [EXTRACTED]
-  application/controllers/Config.php → application/core/MY_Controller.php
 - `Perolehan_medali_seni` --inherits--> `MY_Controller`  [EXTRACTED]
   application/controllers/Perolehan_medali_seni.php → application/core/MY_Controller.php
 - `Perolehan_medali_tanding` --inherits--> `MY_Controller`  [EXTRACTED]
   application/controllers/Perolehan_medali_tanding.php → application/core/MY_Controller.php
+- `Peserta_seni` --inherits--> `MY_Controller`  [EXTRACTED]
+  application/controllers/Peserta_seni.php → application/core/MY_Controller.php
+- `Peserta_tanding` --inherits--> `MY_Controller`  [EXTRACTED]
+  application/controllers/Peserta_tanding.php → application/core/MY_Controller.php
 
 ## Import Cycles
 - None detected.
@@ -85,8 +85,8 @@ Cohesion: 0.12
 Nodes (16): jobs, release-please, name, on, push, permissions, contents, issues (+8 more)
 
 ### Community 4 - "1.0.0 (2026-12-30)"
-Cohesion: 0.50
-Nodes (3): 1.0.0 (2026-12-30), Changelog, Features
+Cohesion: 0.33
+Nodes (5): 1.0.0 (2026-12-30), [1.1.0](https://github.com/digitalpencaksilat/dps-printer/compare/v1.0.0...v1.1.0) (2026-12-30), Changelog, Features, Features
 
 ### Community 5 - "release-please-config.json"
 Cohesion: 0.50
@@ -109,16 +109,16 @@ Cohesion: 0.13
 Nodes (8): {closure#11}(), {closure#2}(), {closure#5}(), {closure#6}(), {closure#7}(), {closure#8}(), {closure#9}(), Sptjm_model
 
 ### Community 15 - "generate_batch.php"
-Cohesion: 0.35
-Nodes (10): esc(), getChecks(), loadBatches(), refresh(), renderBatches(), requestJson(), showWorker(), startPolling() (+2 more)
+Cohesion: 0.31
+Nodes (12): esc(), getChecks(), getVisibleChecks(), loadBatches(), refresh(), renderBatches(), requestJson(), setVisible() (+4 more)
 
 ### Community 17 - "Print_batch_jobs"
-Cohesion: 0.12
+Cohesion: 0.11
 Nodes (3): Certificate_jobs, Print_batch_jobs, Sptjm_jobs
 
 ### Community 18 - ".batch_json"
-Cohesion: 0.53
-Nodes (4): {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}()
+Cohesion: 0.48
+Nodes (5): {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}(), {closure#5}()
 
 ### Community 19 - "certificate_editor.js"
 Cohesion: 0.31
@@ -146,16 +146,16 @@ Nodes (6): fitPreview(), pointsChanged(), setText(), updatePreview(), updateProf
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `MY_Model` connect `MY_Model` to `Printer_model`?**
+- **Why does `MY_Controller` connect `MY_Controller` to `Printer`, `.access_denied`, `.__construct`, `Sptjm`, `.batch_json`, `Config`, `Auth`?**
   _High betweenness centrality (0.030) - this node is a cross-community bridge._
 - **Should `Printer_model` be split into smaller, more focused modules?**
   _Cohesion score 0.12554112554112554 - nodes in this community are weakly interconnected._
-- **Why does `MY_Controller` connect `MY_Controller` to `Printer`, `.access_denied`, `.__construct`, `Sptjm`, `.batch_json`, `Config`, `Auth`?**
+- **Why does `MY_Model` connect `MY_Model` to `Printer_model`?**
   _High betweenness centrality (0.029) - this node is a cross-community bridge._
 - **Should `Printer` be split into smaller, more focused modules?**
   _Cohesion score 0.11578947368421053 - nodes in this community are weakly interconnected._
 - **Why does `Sptjm_model` connect `Sptjm_model` to `Printer_model`?**
-  _High betweenness centrality (0.022) - this node is a cross-community bridge._
+  _High betweenness centrality (0.021) - this node is a cross-community bridge._
 - **Should `release-please.yml` be split into smaller, more focused modules?**
   _Cohesion score 0.11764705882352941 - nodes in this community are weakly interconnected._
 - **Should `MY_Model` be split into smaller, more focused modules?**

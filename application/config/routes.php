@@ -13,6 +13,7 @@ foreach (['surat', 'cetak', 'nomor', 'status'] as $action) {
 $route['sptjm/generate'] = 'sptjm/generate';
 $route['sptjm/generate/proses'] = 'sptjm/generate_proses';
 $route['sptjm/generate/riwayat'] = 'sptjm/generate_riwayat';
+$route['sptjm/generate/hapus/(:any)'] = 'sptjm/generate_hapus/$1';
 $route['sptjm/generate/status/(:any)'] = 'sptjm/generate_status/$1';
 $route['sptjm/generate/download/(:any)/(:any)'] = 'sptjm/generate_download/$1/$2';
 $route['sptjm/peserta-tanding'] = 'sptjm/daftar/tanding';
@@ -54,6 +55,7 @@ $route['generate-sertifikat'] = 'printer/generate_sertifikat';
 $route['generate-sertifikat/proses'] = 'printer/create_certificate_job';
 $route['generate-sertifikat/status/(:any)'] = 'printer/certificate_job_status/$1';
 $route['generate-sertifikat/riwayat'] = 'printer/certificate_batches';
+$route['generate-sertifikat/hapus/(:any)'] = 'printer/delete_certificate_batch/$1';
 $route['generate-sertifikat/download/(:any)/(:any)'] = 'printer/download_certificate/$1/$2';
 $route['generate-sertifikat/download/(:any)'] = 'printer/download_certificate/$1/zip';
 $route['hasil-kejuaraan/bagan-tanding/(:num)'] = 'base/not_found';

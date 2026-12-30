@@ -166,6 +166,11 @@ class Printer extends MY_Controller
         return $this->batch_download('Certificate_jobs', $id, $artifact);
     }
 
+    public function delete_certificate_batch($id=null)
+    {
+        return $this->batch_delete('Certificate_jobs', $id);
+    }
+
     // Editor layout
     public function pengaturan_tata_letak_sertifikat()
     {

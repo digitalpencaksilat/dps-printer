@@ -53,7 +53,6 @@
     <h5 class="section-title mb-2">Status Job Aktif</h5>
     <div class="progress mb-2" style="height:1.2rem;"><div class="progress-bar progress-bar-striped progress-bar-animated" id="jobProgress" style="width:0%">0%</div></div>
     <p class="small text-muted mb-2" id="jobMessage"></p>
-    <div id="jobFiles" class="d-flex flex-wrap gap-2"></div>
 </div>
 
 <script>
@@ -64,6 +63,7 @@
     var statusUrl='<?= site_url($batch['base'].'/riwayat') ?>';
     var downloadBase='<?= site_url($batch['base'].'/download') ?>/';
     var statusSingleBase='<?= site_url($batch['base'].'/status') ?>/';
+    var deleteBase='<?= site_url($batch['base'].'/hapus') ?>/';
     var noun=<?= json_encode($batch['noun']) ?>;
 
     var $checkAll=document.getElementById('checkAll');
@@ -74,17 +74,25 @@
     var $jobStatus=document.getElementById('jobStatus');
     var $jobProgress=document.getElementById('jobProgress');
     var $jobMessage=document.getElementById('jobMessage');
-    var $jobFiles=document.getElementById('jobFiles');
 
     function getChecks(){ return document.querySelectorAll('.check-peserta'); }
-    function updateCount(){ var c=0; getChecks().forEach(function(cb){ if(cb.checked) c++; }); $countInfo.textContent=c+' peserta terpilih dari <?= count($peserta) ?> total'; return c; }
+    // Baris yang disembunyikan pencarian tidak ikut "Pilih Semua".
+    function getVisibleChecks(){ return Array.prototype.filter.call(getChecks(),function(cb){ return cb.closest('tr').style.display!=='none'; }); }
+    function updateCount(){
+        var c=0; getChecks().forEach(function(cb){ if(cb.checked) c++; });
+        $countInfo.textContent=c+' peserta terpilih dari <?= count($peserta) ?> total';
+        var visible=getVisibleChecks();
+        if($checkAll) $checkAll.checked=visible.length>0&&visible.every(function(cb){ return cb.checked; });
+        return c;
+    }
+    function setVisible(checked){ getVisibleChecks().forEach(function(cb){ cb.checked=checked; }); updateCount(); }
     document.addEventListener('change',function(e){ if(e.target.classList.contains('check-peserta')||e.target.id==='checkAll') updateCount(); });
     if($checkAll){
-        $checkAll.addEventListener('change',function(){ getChecks().forEach(function(cb){ cb.checked=$checkAll.checked; }); updateCount(); });
+        $checkAll.addEventListener('change',function(){ setVisible($checkAll.checked); });
     }
-    document.getElementById('btnSelectAll')?.addEventListener('click',function(){ getChecks().forEach(function(cb){ cb.checked=true; }); if($checkAll) $checkAll.checked=true; updateCount(); });
-    document.getElementById('btnDeselectAll')?.addEventListener('click',function(){ getChecks().forEach(function(cb){ cb.checked=false; }); if($checkAll) $checkAll.checked=false; updateCount(); });
-    $filter?.addEventListener('input',function(){ var q=this.value.toLowerCase(); document.querySelectorAll('#tableGenerate tbody tr').forEach(function(tr){ var s=tr.getAttribute('data-search')||''; tr.style.display=s.indexOf(q)>-1?'':'none'; }); });
+    document.getElementById('btnSelectAll')?.addEventListener('click',function(){ setVisible(true); });
+    document.getElementById('btnDeselectAll')?.addEventListener('click',function(){ getChecks().forEach(function(cb){ cb.checked=false; }); updateCount(); });
+    $filter?.addEventListener('input',function(){ var q=this.value.toLowerCase(); document.querySelectorAll('#tableGenerate tbody tr').forEach(function(tr){ var s=tr.getAttribute('data-search')||''; tr.style.display=s.indexOf(q)>-1?'':'none'; }); updateCount(); });
 
     function esc(v){ var d=document.createElement('div'); d.textContent=String(v); return d.innerHTML.replace(/"/g,'&quot;'); }
     // Sesi/token kedaluwarsa dibalas halaman HTML, bukan JSON.
@@ -106,14 +114,15 @@
     function loadBatches(){
         return requestJson(statusUrl).then(function(res){
             if(!res.ok) throw new Error(res.message||'Gagal memuat riwayat');
+            if(res.csrf_hash) csrfHash=res.csrf_hash;
             showWorker(res.worker_active,res.worker_installed);
-            renderBatches(res.batches||[]);
+            renderBatches(res.batches||[],res.worker_active);
         }).catch(function(e){ $worker.className='alert alert-warning small py-2'; $worker.textContent='Gagal memuat status worker: '+e.message; });
     }
     // Berkala supaya status worker berubah tanpa muat ulang halaman.
     function refresh(){ loadBatches().then(function(){ setTimeout(refresh,5000); }); }
 
-    function renderBatches(batches){
+    function renderBatches(batches,workerActive){
         if(!batches.length){ $batchList.innerHTML='<div class="text-muted small text-center py-3">Belum ada batch.</div>'; return; }
         var html='';
         batches.forEach(function(b){
@@ -123,6 +132,7 @@
             html+='<div class="d-flex gap-2 flex-wrap">';
             if(b.status==='completed'){ html+='<a href="'+downloadBase+b.job_id+'/zip" class="btn btn-sm btn-admin-brand rounded-pill">Download ZIP</a>'; }
             html+='<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill btn-check-status" data-id="'+b.job_id+'">Cek Status</button>';
+            if(!(workerActive&&(b.status==='queued'||b.status==='processing'))){ html+='<button type="button" class="btn btn-sm btn-outline-danger rounded-pill btn-delete-batch" data-id="'+b.job_id+'">Hapus</button>'; }
             html+='</div></div>';
         });
         $batchList.innerHTML=html;
@@ -138,7 +148,24 @@
         }).catch(function(e){ toastr.error(e.message); });
     });
 
-    var polling=null;
+    var polling=null, activeJob=null;
+    document.addEventListener('click',function(e){
+        var btn=e.target.closest('.btn-delete-batch');
+        if(!btn) return;
+        var id=btn.getAttribute('data-id');
+        Swal.fire({title:'Hapus batch '+id.slice(0,8)+'?', text:'Riwayat beserta file PDF dan ZIP dihapus permanen.', icon:'warning', showCancelButton:true, confirmButtonColor:'#c60000', confirmButtonText:'Ya, Hapus', cancelButtonText:'Batal'}).then(function(r){
+            if(!r.isConfirmed) return;
+            var fd=new FormData();
+            fd.append(csrfName,csrfHash);
+            requestJson(deleteBase+id,{method:'POST',body:fd}).then(function(res){
+                if(res.csrf_hash) csrfHash=res.csrf_hash;
+                if(!res.ok) throw new Error(res.message||'Gagal menghapus batch');
+                toastr.success('Batch dihapus');
+                if(activeJob===id){ clearInterval(polling); activeJob=null; $jobStatus.classList.add('d-none'); }
+                loadBatches();
+            }).catch(function(e){ toastr.error(e.message); });
+        });
+    });
     document.getElementById('btnGenerate')?.addEventListener('click',function(){
         var selected=[];
         getChecks().forEach(function(cb){ if(cb.checked) selected.push(cb.value); });
@@ -164,25 +191,22 @@
 
     function startPolling(jobId){
         if(polling) clearInterval(polling);
-        $jobFiles.innerHTML='';
+        activeJob=jobId;
+        $jobProgress.style.width='0%'; $jobProgress.textContent='0%';
+        $jobMessage.textContent='';
         $jobProgress.classList.remove('bg-success','bg-danger');
         $jobProgress.classList.add('progress-bar-animated');
         function poll(){
             requestJson(statusSingleBase+jobId).then(function(res){
                 if(!res.ok){ $jobMessage.textContent=res.message||'Job tidak ditemukan'; return; }
                 var pct=res.total?Math.round((res.processed/res.total)*100):0;
-                $jobProgress.style.width=pct+'%'; $jobProgress.textContent=pct+'% ('+res.processed+'/'+res.total+')';
-                $jobMessage.textContent=res.message;
+                $jobProgress.style.width=pct+'%'; $jobProgress.textContent=pct+'%';
+                // Pesan hanya untuk kegagalan; hasil selesai dilihat di Riwayat Batch.
+                $jobMessage.textContent=['queued','processing','completed'].indexOf(res.status)>-1?'':res.message;
                 if(res.status==='completed'){
                     clearInterval(polling);
                     $jobProgress.classList.remove('progress-bar-animated'); $jobProgress.classList.add('bg-success');
                     toastr.success('Batch selesai!');
-                    $jobFiles.innerHTML='<a href="'+downloadBase+jobId+'/zip" class="btn btn-sm btn-admin-brand rounded-pill">Download ZIP</a>';
-                    if(res.files && res.files.length){
-                        var html='';
-                        res.files.forEach(function(f){ html+='<a href="'+downloadBase+jobId+'/'+f.id+'" class="btn btn-sm btn-outline-secondary rounded-pill">'+esc(f.name)+'</a>'; });
-                        $jobFiles.innerHTML+=html;
-                    }
                     loadBatches();
                 }else if(res.status==='failed'){
                     clearInterval(polling);
