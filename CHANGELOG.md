@@ -2,6 +2,13 @@
 
 Format versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.3.0](https://github.com/digitalpencaksilat/dps-printer/compare/v1.2.0...v1.3.0) (2026-12-30)
+
+
+### Features
+
+* sertifikat official (cetak satuan, batch PDF, dan penomoran) ([0e25f51](https://github.com/digitalpencaksilat/dps-printer/commit/0e25f5121e0a7b1e607d3bbda21295ccf3375c3d))
+
 ## [1.2.0](https://github.com/digitalpencaksilat/dps-printer/compare/v1.1.0...v1.2.0) (2026-12-30)
 
 
