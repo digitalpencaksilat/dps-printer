@@ -174,9 +174,9 @@
     "semantic_hash": ""
   },
   "application/config/routes.php": {
-    "mtime": 1798633878.2397027,
-    "seen": 1798633881.0378969,
-    "ast_hash": "2a16228ecec3fb60bbd06cc6272346d9",
+    "mtime": 1798636022.8267138,
+    "seen": 1798636200.180613,
+    "ast_hash": "1d240de07a156e3df508c16b322fb51c",
     "semantic_hash": ""
   },
   "application/config/smileys.php": {
@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "application/controllers/Printer.php": {
-    "mtime": 1798633878.2385275,
-    "seen": 1798633881.038868,
-    "ast_hash": "f2b082ca894b525fc04bdddab2594a89",
+    "mtime": 1798636022.8252506,
+    "seen": 1798636200.181271,
+    "ast_hash": "4796e6ba3805f3ed565dbceb889ca5e3",
     "semantic_hash": ""
   },
   "application/controllers/Sptjm.php": {
@@ -276,9 +276,9 @@
     "semantic_hash": ""
   },
   "application/libraries/Certificate_snapshot.php": {
-    "mtime": 1798543866.4135442,
-    "seen": 1798605134.7227788,
-    "ast_hash": "d2a58cbd6984ee224c82ba9803c8ec6e",
+    "mtime": 1798635984.095044,
+    "seen": 1798636200.181709,
+    "ast_hash": "e57d89d8d0d93000ac68b1c86d09af93",
     "semantic_hash": ""
   },
   "application/libraries/Config_form_library.php": {
@@ -294,9 +294,9 @@
     "semantic_hash": ""
   },
   "application/models/Printer_model.php": {
-    "mtime": 1798540657.9434123,
-    "seen": 1798605134.722788,
-    "ast_hash": "82bdec570c82c2bea47208bd6f4ccc3b",
+    "mtime": 1798635984.0917795,
+    "seen": 1798636200.1820102,
+    "ast_hash": "f5488e95a0791d093ce78cd665a47745",
     "semantic_hash": ""
   },
   "application/models/Resources_model.php": {
@@ -438,9 +438,9 @@
     "semantic_hash": ""
   },
   "application/views/layouts/admin.php": {
-    "mtime": 1798624397.6592243,
-    "seen": 1798633881.041195,
-    "ast_hash": "eeeb717b84e189823a1e7de8fed0134f",
+    "mtime": 1798636022.8287785,
+    "seen": 1798636200.183846,
+    "ast_hash": "d401a89449a3c5ca3c6c7bdaf607798e",
     "semantic_hash": ""
   },
   "application/views/layouts/admin_wrapper.php": {
@@ -510,15 +510,15 @@
     "semantic_hash": ""
   },
   "application/views/printer/_modal_cetak.php": {
-    "mtime": 1798540735.140142,
-    "seen": 1798605134.72286,
-    "ast_hash": "3375d9b5f17927a6373c46c90f55b9c4",
+    "mtime": 1798636022.8352683,
+    "seen": 1798636200.184739,
+    "ast_hash": "1869fe3f4906e22e0cfd8eca14f8a864",
     "semantic_hash": ""
   },
   "application/views/printer/_sptjm_numbering.php": {
-    "mtime": 1798550110.7631104,
-    "seen": 1798605134.722862,
-    "ast_hash": "8db368e2f4dfe1c5d7082697f924851d",
+    "mtime": 1798637155.8664489,
+    "seen": 1798637444.7328808,
+    "ast_hash": "b513cfc98b7f68f4573e6790a57bd8e7",
     "semantic_hash": ""
   },
   "application/views/printer/cetak_seni.php": {
@@ -534,9 +534,9 @@
     "semantic_hash": ""
   },
   "application/views/printer/dashboard.php": {
-    "mtime": 1798550110.7624176,
-    "seen": 1798605134.722868,
-    "ast_hash": "5da11da0c4bb3b062cdd39d6356e1dd4",
+    "mtime": 1798636912.7071078,
+    "seen": 1798637444.733114,
+    "ast_hash": "256a9c0f16bfcbbfaf87ec2fb8810156",
     "semantic_hash": ""
   },
   "application/views/printer/pengaturan_tata_letak.php": {
@@ -648,9 +648,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798625371.2955618,
-    "seen": 1798633881.043519,
-    "ast_hash": "bd4fe181231f11c5abb9b3d10732db6e",
+    "mtime": 1798637437.789093,
+    "seen": 1798637444.734742,
+    "ast_hash": "9b43d23ddb5ab4f055469b915f203724",
     "semantic_hash": ""
   },
   "application/views/errors/cli/index.html": {
@@ -684,15 +684,15 @@
     "semantic_hash": ""
   },
   ".github/workflows/release-please.yml": {
-    "mtime": 1798606542.1397207,
-    "seen": 1798606544.940353,
-    "ast_hash": "f92d111b2f46cd167d335bcdb0287273",
+    "mtime": 1798634871.2277796,
+    "seen": 1798636200.1782222,
+    "ast_hash": "788b6d943524168a71f1af4f484e370d",
     "semantic_hash": ""
   },
   ".release-please-manifest.json": {
-    "mtime": 1798625371.2917871,
-    "seen": 1798633881.0356019,
-    "ast_hash": "0adcc346096243aef09d0df192abc0ab",
+    "mtime": 1798634958.473467,
+    "seen": 1798636200.178232,
+    "ast_hash": "823d64ec7b04c609a16a474bbd9a9605",
     "semantic_hash": ""
   },
   "application/config/encryption_key.local.example.php": {
@@ -708,15 +708,15 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1798625371.29404,
-    "seen": 1798633881.043395,
-    "ast_hash": "04433cf8218d91382aa2b90554d4ff3d",
+    "mtime": 1798634958.4740288,
+    "seen": 1798636200.186396,
+    "ast_hash": "44daac8107a7c9884b120484c85bdd2b",
     "semantic_hash": ""
   },
   "application/libraries/Print_batch_jobs.php": {
-    "mtime": 1798633878.2370028,
-    "seen": 1798633881.0393338,
-    "ast_hash": "5464abed1069099029ec940380a6c625",
+    "mtime": 1798635984.0979426,
+    "seen": 1798636200.1818612,
+    "ast_hash": "20cca4f498b78ed17c8f0a645f685114",
     "semantic_hash": ""
   },
   "application/libraries/Sptjm_jobs.php": {
@@ -738,15 +738,15 @@
     "semantic_hash": ""
   },
   "application/views/printer/generate_batch.php": {
-    "mtime": 1798634527.4636564,
-    "seen": 1798634529.922654,
-    "ast_hash": "0af083e0ce486cebd3398313d89bf574",
+    "mtime": 1798636022.834006,
+    "seen": 1798636200.1850638,
+    "ast_hash": "58c266aace415675d8a08c33dd7a2562",
     "semantic_hash": ""
   },
   "tools/print-batch-worker.js": {
-    "mtime": 1798624397.6738584,
-    "seen": 1798633881.0433888,
-    "ast_hash": "3cb7db9a3129952966e58db0eea37966",
+    "mtime": 1798635984.1013873,
+    "seen": 1798636200.186326,
+    "ast_hash": "9679bfbfa4b59c67fda680fc05de215d",
     "semantic_hash": ""
   },
   "tools/setup-permissions.sh": {
@@ -759,6 +759,30 @@
     "mtime": 1798624397.6518347,
     "seen": 1798633881.043523,
     "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": ""
+  },
+  "application/controllers/Official.php": {
+    "mtime": 1798635984.1185548,
+    "seen": 1798636200.1809769,
+    "ast_hash": "7fa35654a6d44db0ff58e85e3f6042e6",
+    "semantic_hash": ""
+  },
+  "application/libraries/Official_certificate_jobs.php": {
+    "mtime": 1798635984.112934,
+    "seen": 1798636200.181856,
+    "ast_hash": "1c553a371ba94d060e6f5a3dc251c372",
+    "semantic_hash": ""
+  },
+  "application/views/printer/_official_numbering.php": {
+    "mtime": 1798636760.7526586,
+    "seen": 1798636764.1797602,
+    "ast_hash": "59b7ed364025b296b63b1076520e82e5",
+    "semantic_hash": ""
+  },
+  "application/views/printer/cetak_official.php": {
+    "mtime": 1798636022.865536,
+    "seen": 1798636200.184903,
+    "ast_hash": "94471aa8fbe1e68fe13b3144ec9f377e",
     "semantic_hash": ""
   },
   "tools/package-lock.json": {
