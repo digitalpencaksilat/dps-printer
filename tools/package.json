@@ -1,0 +1,17 @@
+{
+  "name": "dps-id-card-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tooling CLI lokal untuk generate ID Card peserta (headless render, terpisah dari realtime-server).",
+  "scripts": {
+    "id-card:render": "node id-card-renderer.js",
+    "bracket-pdf:worker": "node bracket-pdf-worker.js",
+    "test:bracket-pdf": "node --test bracket-pdf-worker.test.js seni-print.test.js",
+    "postinstall": "playwright install chromium"
+  },
+  "dependencies": {
+    "jszip": "^3.10.1",
+    "pdf-lib": "^1.17.1",
+    "playwright": "^1.49.1"
+  }
+}

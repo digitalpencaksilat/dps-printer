@@ -1,0 +1,31 @@
+<?php
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+$config['font_family'] = '\'Verdana\''; 
+$config['font_weight'] = 'bolder'; 
+$config['sertifikat_content_padding'] = '0 0 0 0'; 
+$config['sertifikat_content_text_align'] = 'center'; 
+$config['nomor_position'] = '27.6260% 0 0 45.9223%'; 
+$config['nomor_font_size'] = '12px'; 
+$config['nomor_text_align'] = 'left'; 
+$config['nomor_display'] = 'block'; 
+$config['nama_position'] = '37.3581% auto auto 49.5443%'; 
+$config['nama_font_size'] = '24px'; 
+$config['nama_text_align'] = 'center'; 
+$config['nama_display'] = 'block'; 
+$config['kategori_position'] = '48.9650% auto auto 50.0000%'; 
+$config['kategori_font_size'] = '24px'; 
+$config['kategori_text_align'] = 'center'; 
+$config['kategori_display'] = 'block'; 
+$config['kontingen_position'] = '61.2776% auto auto 50.0000%'; 
+$config['kontingen_font_size'] = '23px'; 
+$config['kontingen_text_align'] = 'center'; 
+$config['kontingen_display'] = 'block'; 
+$config['sekolah_position'] = '49.2863% auto auto 16.6115%'; 
+$config['sekolah_font_size'] = '18px'; 
+$config['sekolah_text_align'] = 'center'; 
+$config['sekolah_display'] = 'block'; 
+$config['qrcode_position'] = '68.4352% 0 0 3.7411%'; 
+$config['qrcode_font_size'] = '137px'; 
+$config['qrcode_text_align'] = 'left'; 
+$config['qrcode_display'] = 'block'; 

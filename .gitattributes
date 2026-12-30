@@ -1,0 +1,7 @@
+* text=auto
+*.png binary
+*.woff2 binary
+system/** linguist-vendored
+assets/vendor/** linguist-vendored
+assets/qrcode/** linguist-vendored
+graphify-out/** linguist-generated

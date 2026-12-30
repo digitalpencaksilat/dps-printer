@@ -1,0 +1,27 @@
+# Rahasia & konfigurasi lokal
+application/config/encryption_key.local.php
+application/config/scoring/security.php
+application/config/pendaftaran/rekening_pembayaran*.php
+.env
+
+# Log, sesi, cache
+application/logs/*
+!application/logs/index.html
+application/cache/**
+!application/cache/**/
+!application/cache/**/index.html
+*.log
+
+# Unggahan (tanda tangan, stempel, kop surat, hasil generate)
+uploads/**
+!uploads/**/
+!uploads/**/index.html
+!uploads/assets/LOGO_DIGITAL_PENCAK_SILAT.png
+
+# Dependensi & artefak lokal
+tools/node_modules/
+graphify-out/cache/
+.claude/
+.playwright-mcp/
+.DS_Store
+graphify-out/.graphify_*

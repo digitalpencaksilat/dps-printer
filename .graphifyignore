@@ -1,0 +1,6 @@
+system/
+uploads/
+.playwright-mcp/
+application/logs/
+*.log
+assets/vendor/

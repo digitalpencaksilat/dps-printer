@@ -1,0 +1,9 @@
+Copyright (c) 2026 Digital Pencak Silat. All rights reserved.
+
+Perangkat lunak ini bersifat proprietary. Dilarang menyalin, mengubah,
+mendistribusikan, atau menggunakan sebagian maupun seluruhnya tanpa izin
+tertulis dari Digital Pencak Silat.
+
+Komponen pihak ketiga tetap tunduk pada lisensinya masing-masing:
+- CodeIgniter 3 (folder system/) - MIT License
+- Aset front-end - lihat assets/vendor/licenses/
