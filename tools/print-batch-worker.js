@@ -13,8 +13,10 @@ const JOB_ID = /^[a-f0-9]{32}$/;
 const PART_FILE = /^part-[0-9]{4,}\.html$/;
 const KINDS = {
   sertifikat: { label: 'Sertifikat', landscape: true, assets: ['certificate-background.png'] },
+  'sertifikat-official': { label: 'Sertifikat', landscape: true, assets: ['certificate-background.png'] },
   sptjm: { label: 'SPTJM', landscape: false, assets: [] },
 };
+const JENIS = { tanding: 'Tanding', seni: 'Seni', official: 'Official' };
 const now = () => Math.floor(Date.now() / 1000);
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 function atomicJson(file, value) {
@@ -37,7 +39,7 @@ function validateManifest(manifest, id) {
     if (!part || typeof part.file !== 'string' || !PART_FILE.test(part.file) || typeof part.label !== 'string' || seen.has(part.file)) {
       throw new Error('Invalid or duplicate manifest part');
     }
-    if (!['tanding', 'seni'].includes(part.jenis) ||
+    if (!Object.hasOwn(JENIS, part.jenis) ||
         ![part.participant, part.contingent].every(name => typeof name === 'string' && name.trim())) {
       throw new Error('Invalid batch part');
     }
@@ -113,8 +115,7 @@ async function renderBatch({ browser, dir, manifest, timeout, storage, checkStop
       const id = files.length + 1;
       const participant = uniqueName(part.participant, new Set()).replace(/\s+/g, '-');
       const contingent = folder.replace(/\s+/g, '-');
-      const jenis = part.jenis === 'tanding' ? 'Tanding' : 'Seni';
-      const name = uniqueName(`${kind.label}-${contingent}-${participant}-${jenis}`, used, '.pdf', 130);
+      const name = uniqueName(`${kind.label}-${contingent}-${participant}-${JENIS[part.jenis]}`, used, '.pdf', 130);
       fs.writeFileSync(path.join(staging, `${id}.pdf`), pdf, { mode: 0o660 });
       zip.file(`${folder}/${name}`, pdf);
       files.push({ id, name, folder, participant: part.participant, contingent: part.contingent, jenis: part.jenis });

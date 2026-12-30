@@ -13,7 +13,7 @@ class Certificate_snapshot
     /** The caller must authorize access before rendering or assigning a number. */
     public function render($jenis, $id, $background, $layout)
     {
-        if (!in_array($jenis, ['tanding', 'seni'], true) ||
+        if (!in_array($jenis, ['tanding', 'seni', 'official'], true) ||
             (!is_int($id) && !is_string($id)) || !preg_match('/\A[1-9][0-9]*\z/', (string) $id) ||
             !is_string($background) || !preg_match('/\A[A-Za-z0-9_-][A-Za-z0-9_.-]*\.png\z/i', $background)) {
             throw new InvalidArgumentException('Invalid certificate snapshot input.');
@@ -27,14 +27,22 @@ class Certificate_snapshot
         if (!$qr_script || stripos($qr_script, '</script') !== false) {
             throw new RuntimeException('Cannot load certificate QR renderer.');
         }
-        $model = 'Peserta_' . $jenis . '_model';
-        $this->ci->load->model('resources/' . $model);
-        $participant = $this->ci->$model->find(['peserta_' . $jenis . '.id_peserta_' . $jenis => $id]);
-        if (!$participant) {
-            throw new OutOfBoundsException('Certificate participant not found.');
+        if ($jenis === 'official') {
+            $this->ci->load->model('Printer_model');
+            $official = $this->ci->Printer_model->get_specific_official($id);
+            if (!$official) {
+                throw new OutOfBoundsException('Certificate participant not found.');
+            }
+            $data = $this->official_data($official);
+        } else {
+            $model = 'Peserta_' . $jenis . '_model';
+            $this->ci->load->model('resources/' . $model);
+            $participant = $this->ci->$model->find(['peserta_' . $jenis . '.id_peserta_' . $jenis => $id]);
+            if (!$participant) {
+                throw new OutOfBoundsException('Certificate participant not found.');
+            }
+            $data = $this->participant_data($jenis, $id, $participant);
         }
-
-        $data = $this->participant_data($jenis, $id, $participant);
         $html = $this->ci->load->view('print/sertifikat/pages/snapshot', $data + compact('background', 'layout', 'qr_script'), true);
         return ['html' => $html, 'nama' => $data['nama'], 'kontingen' => $data['kontingen']];
     }
@@ -77,6 +85,27 @@ class Certificate_snapshot
             'sekolah' => $this->override($overrides, 'sekolah', $participant->nama_sekolah),
             'title' => ($is_tanding ? 'Sertifikat Tanding' : 'Sertifikat Seni') . ' - ' . $participant->nama_pendaftar,
             'qrcode_url' => rtrim($domain, '/') . '/hasil-kejuaraan/' . $path,
+            'paper_size' => 'A4 landscape',
+        ];
+    }
+
+    /** Sertifikat official: tulisan OFFICIAL menggantikan kategori, tanpa sekolah dan QR Code. */
+    public function official_data($official, array $overrides = [])
+    {
+        $this->ci->load->model('Printer_model');
+        $number = $this->override($overrides, 'nomor', $official->nomor_sertifikat ?? null);
+        if (!$number) {
+            $number = $this->ci->Printer_model->generate_nomor_sertifikat_official_single($official->id_official);
+        }
+
+        return [
+            'nomor' => $number,
+            'nama' => $this->override($overrides, 'nama', $official->nama_official),
+            'kategori' => $this->override($overrides, 'kategori', 'OFFICIAL'),
+            'kontingen' => $this->override($overrides, 'kontingen', $official->nama_kontingen),
+            'sekolah' => $this->override($overrides, 'sekolah', ''),
+            'title' => 'Sertifikat Official - ' . $official->nama_official,
+            'qrcode_url' => '',
             'paper_size' => 'A4 landscape',
         ];
     }

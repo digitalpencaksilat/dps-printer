@@ -9,7 +9,7 @@ class Printer extends MY_Controller
         if($this->session->userdata('level')!=='printer'){
             // allow only AJAX batch endpoints to return JSON 403
             $uri = uri_string();
-            if(strpos($uri,'generate-sertifikat/proses')!==false || strpos($uri,'generate-sertifikat/status')!==false || strpos($uri,'generate-sertifikat/riwayat')!==false || strpos($uri,'generate-sertifikat/download')!==false){
+            if(preg_match('#generate-sertifikat(-official)?/(proses|status|riwayat|download)#',$uri)){
                 $this->output->set_status_header(403)->set_content_type('application/json')->set_output(json_encode(['ok'=>false,'message'=>'Akses ditolak']))->_display();
                 exit;
             }
@@ -35,7 +35,7 @@ class Printer extends MY_Controller
                 return $this->not_found();
             }
         }else{
-            if(in_array(strtolower($method), ['create_certificate_job','certificate_job_status','download_certificate','certificate_batches'],true)){
+            if(in_array(strtolower($method), ['create_certificate_job','certificate_job_status','download_certificate','certificate_batches','create_official_certificate_job','official_certificate_job_status','download_official_certificate','official_certificate_batches','delete_official_certificate_batch'],true)){
                 return $this->batch_json(['ok'=>false,'message'=>'Akses ditolak.'],403);
             }
             return $this->access_denied();
@@ -93,6 +93,14 @@ class Printer extends MY_Controller
             log_message('error', 'Dashboard SPTJM: ' . $e->getMessage());
         }
 
+        $data['official'] = null;
+        if ($this->Printer_model->official_ready()) {
+            $data['official'] = [
+                'suffix' => $this->Printer_model->get_suffix_nomor(Printer_model::SUFFIX_OFFICIAL),
+                'stats' => $this->Printer_model->get_statistik_sertifikat_official(),
+            ];
+        }
+
         $data['main_view'] = 'printer/dashboard';
         return $this->return_view($data);
     }
@@ -113,6 +121,15 @@ class Printer extends MY_Controller
         return $this->return_view($data);
     }
 
+    public function sertifikat_official()
+    {
+        $data['title'] = 'Sertifikat Official';
+        $data['ready'] = $this->Printer_model->official_ready();
+        $data['data_official'] = $data['ready'] ? $this->Printer_model->get_all_official() : [];
+        $data['main_view'] = 'printer/cetak_official';
+        return $this->return_view($data);
+    }
+
     public function ubah_status_sertifikat()
     {
         if($this->input->method(TRUE)!=='POST'){
@@ -127,6 +144,7 @@ class Printer extends MY_Controller
             'peserta-seni'=>'sertifikat/peserta-seni',
             'juara-tanding'=>'perolehan-medali-tanding',
             'juara-seni'=>'perolehan-medali-seni',
+            'official'=>'sertifikat/official',
         ];
         $ok = $id>0 && $this->Printer_model->ubah_status_sertifikat($jenis,$id,$status);
         $this->session->set_flashdata(['status'=>$ok,'message'=>$ok?'Status sertifikat berhasil diperbarui.':'Status sertifikat gagal diperbarui.']);
@@ -169,6 +187,47 @@ class Printer extends MY_Controller
     public function delete_certificate_batch($id=null)
     {
         return $this->batch_delete('Certificate_jobs', $id);
+    }
+
+    // ---- generate batch sertifikat official ---
+    public function generate_sertifikat_official()
+    {
+        if($this->input->method(true)!=='GET') return $this->not_found();
+        if(!$this->Printer_model->official_ready()){
+            redirect('sertifikat/official');
+        }
+        $this->batch_page('Official_certificate_jobs', 'generate_sertifikat_official', [
+            'title' => 'Generate Batch Sertifikat Official',
+            'description' => 'Pilih official lalu generate sertifikat sekaligus dalam PDF dan ZIP.',
+            'noun' => 'sertifikat official',
+            'subject' => 'official',
+            'base' => 'generate-sertifikat-official',
+        ]);
+    }
+
+    public function create_official_certificate_job()
+    {
+        return $this->batch_create('Official_certificate_jobs');
+    }
+
+    public function official_certificate_job_status($id=null)
+    {
+        return $this->batch_status('Official_certificate_jobs', $id);
+    }
+
+    public function official_certificate_batches()
+    {
+        return $this->batch_history('Official_certificate_jobs');
+    }
+
+    public function download_official_certificate($id=null,$artifact=null)
+    {
+        return $this->batch_download('Official_certificate_jobs', $id, $artifact);
+    }
+
+    public function delete_official_certificate_batch($id=null)
+    {
+        return $this->batch_delete('Official_certificate_jobs', $id);
     }
 
     // Editor layout
@@ -267,7 +326,12 @@ class Printer extends MY_Controller
 
     public function update_nomor_sertifikat_suffix()
     {
-        $suffix=trim($this->input->post('nomor_sertifikat_suffix'));
+        $suffix=trim((string)$this->input->post('nomor_sertifikat_suffix'));
+        $error=$this->Printer_model->cek_suffix_nomor(Printer_model::SUFFIX_ATLET,$suffix);
+        if($error!==null){
+            $this->session->set_flashdata(['status'=>false,'message'=>$error]);
+            redirect('dashboard');
+        }
         $this->db->where('setting','nomor_sertifikat_suffix');
         $exists=$this->db->count_all_results('site_builder_settings');
         if($exists>0){
@@ -283,10 +347,15 @@ class Printer extends MY_Controller
     {
         $jenis=$this->input->post('jenis');
         $id=(int)$this->input->post('id');
-        if(!in_array($jenis,['tanding','seni'])||$id<=0){
+        if(!in_array($jenis,['tanding','seni','official'],true)||$id<=0||($jenis==='official'&&!$this->Printer_model->official_ready())){
             return $this->output->set_content_type('application/json')->set_output(json_encode(['status'=>false,'message'=>'Parameter tidak valid']));
         }
-        $nomor = ($jenis==='tanding') ? $this->Printer_model->generate_nomor_sertifikat_tanding_single($id) : $this->Printer_model->generate_nomor_sertifikat_seni_single($id);
+        $generate = 'generate_nomor_sertifikat_'.$jenis.'_single';
+        try{
+            $nomor = $this->Printer_model->$generate($id);
+        }catch(InvalidArgumentException $e){
+            return $this->output->set_content_type('application/json')->set_output(json_encode(['status'=>false,'message'=>$e->getMessage()]));
+        }
         $this->output->set_content_type('application/json')->set_output(json_encode(['status'=>true,'nomor'=>$nomor]));
     }
 
@@ -309,6 +378,50 @@ class Printer extends MY_Controller
         }
         $this->Printer_model->reset_semua_nomor_sertifikat();
         $this->session->set_flashdata(['status'=>true,'message'=>'Semua nomor direset.']);
+        redirect('dashboard');
+    }
+
+    // ---- penomoran sertifikat official ---
+    public function update_nomor_sertifikat_official_suffix()
+    {
+        if($this->input->method(TRUE)!=='POST') return $this->not_found();
+        $suffix=trim((string)$this->input->post('nomor_sertifikat_official_suffix'));
+        $error=$this->Printer_model->cek_suffix_nomor(Printer_model::SUFFIX_OFFICIAL,$suffix);
+        if($error===null){
+            $key=Printer_model::SUFFIX_OFFICIAL;
+            $exists=$this->db->where('setting',$key)->count_all_results('site_builder_settings');
+            if($exists>0){
+                $this->db->where('setting',$key)->update('site_builder_settings',['value'=>$suffix]);
+            }else{
+                $this->db->insert('site_builder_settings',['setting'=>$key,'value'=>$suffix,'is_array'=>0]);
+            }
+        }
+        $this->session->set_flashdata(['status'=>$error===null,'message'=>$error??'Suffix nomor official disimpan']);
+        redirect('dashboard');
+    }
+
+    public function generate_semua_nomor_sertifikat_official()
+    {
+        if($this->input->method(TRUE)!=='POST'||!$this->Printer_model->official_ready()) return $this->not_found();
+        try{
+            $jumlah=$this->Printer_model->generate_bulk_nomor_sertifikat_official();
+            $this->session->set_flashdata(['status'=>true,'message'=>"Berhasil generate {$jumlah} nomor official."]);
+        }catch(InvalidArgumentException $e){
+            $this->session->set_flashdata(['status'=>false,'message'=>$e->getMessage()]);
+        }
+        redirect('dashboard');
+    }
+
+    public function reset_nomor_sertifikat_official()
+    {
+        if($this->input->method(TRUE)!=='POST'||!$this->Printer_model->official_ready()) return $this->not_found();
+        $this->config->load('scoring/security', TRUE);
+        if($this->input->post('pass_code')!==$this->config->item('pass_code','scoring/security')){
+            $this->session->set_flashdata(['status'=>false,'message'=>'Passcode salah!']);
+        }else{
+            $this->Printer_model->reset_nomor_sertifikat_official();
+            $this->session->set_flashdata(['status'=>true,'message'=>'Semua nomor official direset.']);
+        }
         redirect('dashboard');
     }
 

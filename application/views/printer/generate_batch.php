@@ -1,4 +1,5 @@
-<?php defined('BASEPATH') OR exit('No direct script access allowed'); ?>
+<?php defined('BASEPATH') OR exit('No direct script access allowed');
+$subject = $batch['subject'] ?? 'peserta'; ?>
 <?= $this->load->view('components/action_toolbar', [
     'eyebrow'=>'Printer',
     'title'=>$batch['title'],
@@ -11,8 +12,8 @@
 <section class="admin-card mb-4">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
         <div>
-            <h5 class="section-title mb-1">Pilih Peserta</h5>
-            <p class="text-muted small mb-0" id="countInfo">0 peserta terpilih dari <?= count($peserta) ?> total</p>
+            <h5 class="section-title mb-1">Pilih <?= ucfirst($subject) ?></h5>
+            <p class="text-muted small mb-0" id="countInfo">0 <?= $subject ?> terpilih dari <?= count($peserta) ?> total</p>
         </div>
         <div class="d-flex gap-2">
             <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" id="btnSelectAll"><i class="fa-solid fa-check-double me-1"></i>Pilih Semua</button>
@@ -36,7 +37,7 @@
                 <td><input type="checkbox" class="check-peserta" value="<?= html_escape($p['jenis'].':'.$p['id']) ?>"></td>
                 <td><?= html_escape($p['nama']) ?></td>
                 <td><?= html_escape($p['kontingen']) ?></td>
-                <td><span class="badge bg-<?= $p['jenis']==='tanding'?'danger':'primary' ?>"><?= html_escape($p['jenis']) ?></span></td>
+                <td><span class="badge bg-<?= ['tanding'=>'danger','seni'=>'primary'][$p['jenis']] ?? 'dark' ?>"><?= html_escape($p['jenis']) ?></span></td>
             </tr>
             <?php endforeach; ?>
             </tbody>
@@ -80,7 +81,7 @@
     function getVisibleChecks(){ return Array.prototype.filter.call(getChecks(),function(cb){ return cb.closest('tr').style.display!=='none'; }); }
     function updateCount(){
         var c=0; getChecks().forEach(function(cb){ if(cb.checked) c++; });
-        $countInfo.textContent=c+' peserta terpilih dari <?= count($peserta) ?> total';
+        $countInfo.textContent=c+' <?= $subject ?> terpilih dari <?= count($peserta) ?> total';
         var visible=getVisibleChecks();
         if($checkAll) $checkAll.checked=visible.length>0&&visible.every(function(cb){ return cb.checked; });
         return c;
@@ -169,7 +170,7 @@
     document.getElementById('btnGenerate')?.addEventListener('click',function(){
         var selected=[];
         getChecks().forEach(function(cb){ if(cb.checked) selected.push(cb.value); });
-        if(!selected.length){ toastr.warning('Pilih minimal satu peserta'); return; }
+        if(!selected.length){ toastr.warning('Pilih minimal satu <?= $subject ?>'); return; }
         Swal.fire({title:'Generate '+selected.length+' '+noun+'?', text:'Proses akan berjalan di background via worker PDF.', icon:'question', showCancelButton:true, confirmButtonColor:'#c60000', confirmButtonText:'Ya, Generate'}).then(function(r){
             if(!r.isConfirmed) return;
             var fd=new FormData();

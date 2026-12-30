@@ -106,13 +106,128 @@
                             ->row();
         }
         
+        // ============================================================
+        // SERTIFIKAT OFFICIAL (urutan nomor dan suffix sendiri)
+        // ============================================================
+
+        const SUFFIX_ATLET = 'nomor_sertifikat_suffix';
+        const SUFFIX_OFFICIAL = 'nomor_sertifikat_official_suffix';
+
+        /** False bila database/add_official_certificate.sql belum dijalankan. */
+        public function official_ready()
+        {
+            return $this->db->field_exists('nomor_sertifikat', 'official')
+                && $this->db->field_exists('status_sertifikat', 'official');
+        }
+
+        /** Nama tanpa huruf atau angka (misalnya "-") dianggap belum diisi. */
+        public function official_name_valid($nama)
+        {
+            return preg_match('/[\p{L}\p{N}]/u', (string) $nama) === 1;
+        }
+
+        public function get_suffix_nomor($key)
+        {
+            $row = $this->db->get_where('site_builder_settings', ['setting' => $key])->row();
+            return $row ? trim((string) $row->value) : '';
+        }
+
+        /** @return string|null Pesan penolakan, atau null bila suffix boleh disimpan. */
+        public function cek_suffix_nomor($key, $suffix)
+        {
+            $lain = $this->get_suffix_nomor($key === self::SUFFIX_OFFICIAL ? self::SUFFIX_ATLET : self::SUFFIX_OFFICIAL);
+            if ($suffix !== '' && strcasecmp($suffix, $lain) === 0) {
+                return 'Suffix atlet dan official harus berbeda.';
+            }
+            // Kolom nomor_sertifikat varchar(50), sisakan 5 karakter untuk "0001/".
+            if ($key === self::SUFFIX_OFFICIAL && strlen($suffix) > 45) {
+                return 'Suffix official maksimal 45 karakter.';
+            }
+            return null;
+        }
+
+        /**
+         * Nomor sertifikat untuk satu official. Nomor yang sudah ada dipakai lagi.
+         * @throws InvalidArgumentException bila prasyaratnya belum terpenuhi
+         */
+        public function generate_nomor_sertifikat_official_single($id_official)
+        {
+            $suffix = $this->get_suffix_nomor(self::SUFFIX_OFFICIAL);
+            // Kunci per database supaya dua permintaan tidak mengambil urutan yang sama.
+            $lock = 'nomor_official_' . md5($this->db->database);
+            if ((int) $this->db->query('SELECT GET_LOCK(?, 10) AS ok', [$lock])->row()->ok !== 1) {
+                throw new RuntimeException('Cannot lock official certificate numbering');
+            }
+            try {
+                $official = $this->db->select('nama_official, nomor_sertifikat')
+                    ->where('id_official', $id_official)->get('official')->row();
+                if (!$official) {
+                    throw new InvalidArgumentException('Official tidak ditemukan.');
+                }
+                if ($official->nomor_sertifikat) {
+                    return $official->nomor_sertifikat;
+                }
+                if (!$this->official_name_valid($official->nama_official)) {
+                    throw new InvalidArgumentException('Nama official belum diisi.');
+                }
+                if ($suffix === '') {
+                    throw new InvalidArgumentException('Isi Suffix Nomor Official di Dashboard terlebih dahulu.');
+                }
+                $urut = (int) $this->db->query("SELECT COALESCE(MAX(CAST(SUBSTRING_INDEX(nomor_sertifikat, '/', 1) AS UNSIGNED)), 0) + 1 AS urut FROM official")->row()->urut;
+                $nomor = sprintf('%04d', $urut) . '/' . $suffix;
+                $this->db->where('id_official', $id_official)->update('official', ['nomor_sertifikat' => $nomor]);
+                return $nomor;
+            } finally {
+                $this->db->query('SELECT RELEASE_LOCK(?)', [$lock]);
+            }
+        }
+
+        /** @return int Jumlah nomor baru, urut id_official. Nama yang belum diisi dilewati. */
+        public function generate_bulk_nomor_sertifikat_official()
+        {
+            $rows = $this->db->select('id_official, nama_official')
+                ->where('nomor_sertifikat IS NULL', null, false)
+                ->order_by('id_official', 'ASC')->get('official')->result();
+            $generated = 0;
+            foreach ($rows as $row) {
+                if ($this->official_name_valid($row->nama_official)) {
+                    $this->generate_nomor_sertifikat_official_single($row->id_official);
+                    $generated++;
+                }
+            }
+            return $generated;
+        }
+
+        public function reset_nomor_sertifikat_official()
+        {
+            return $this->db->update('official', ['nomor_sertifikat' => null]);
+        }
+
+        /** Hanya official yang namanya sudah diisi, kecuali 'tanpa_nama'. */
+        public function get_statistik_sertifikat_official()
+        {
+            $stat = ['total' => 0, 'bernomor' => 0, 'dicetak' => 0, 'tanpa_nama' => 0];
+            foreach ($this->db->select('nama_official, nomor_sertifikat, status_sertifikat')->get('official')->result() as $row) {
+                if (!$this->official_name_valid($row->nama_official)) {
+                    $stat['tanpa_nama']++;
+                    continue;
+                }
+                $stat['total']++;
+                $stat['bernomor'] += $row->nomor_sertifikat ? 1 : 0;
+                $stat['dicetak'] += $row->status_sertifikat === 'sudah_dicetak' ? 1 : 0;
+            }
+            return $stat;
+        }
+
         public function ubah_status_sertifikat($jenis_peserta, $id_peserta, $status){
             $konfigurasi = [
                 'tanding' => ['table' => 'peserta_tanding', 'primary_key' => 'id_peserta_tanding'],
                 'seni' => ['table' => 'peserta_seni', 'primary_key' => 'id_peserta_seni'],
+                'official' => ['table' => 'official', 'primary_key' => 'id_official'],
             ];
 
-            if (!isset($konfigurasi[$jenis_peserta]) || !in_array($status, ['belum_dicetak', 'sudah_dicetak'], true)) {
+            if (!isset($konfigurasi[$jenis_peserta]) || !in_array($status, ['belum_dicetak', 'sudah_dicetak'], true)
+                || ($jenis_peserta === 'official' && !$this->official_ready())) {
                 return false;
             }
 

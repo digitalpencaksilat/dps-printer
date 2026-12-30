@@ -6,7 +6,7 @@
                 <div class="alert alert-info small"><i class="fa-solid fa-circle-info me-1"></i> Anda dapat menyesuaikan teks sebelum mencetak. Kosongkan untuk memakai data default.</div>
                 <div class="row g-3">
                     <div class="col-md-4"><label class="form-label">Nomor Sertifikat</label><input type="text" class="form-control" name="nomor" id="pmNomor" placeholder="Nomor"></div>
-                    <div class="col-md-8"><label class="form-label">Nama Atlet</label><input type="text" class="form-control" name="nama" id="pmNama" placeholder="Nama"></div>
+                    <div class="col-md-8"><label class="form-label">Nama</label><input type="text" class="form-control" name="nama" id="pmNama" placeholder="Nama"></div>
                     <div class="col-12"><label class="form-label">Kategori / Juara</label><input type="text" class="form-control" name="kategori" id="pmKategori" placeholder="Kategori"></div>
                     <div class="col-md-6"><label class="form-label">Kontingen</label><input type="text" class="form-control" name="kontingen" id="pmKontingen" placeholder="Kontingen"></div>
                     <div class="col-md-6"><label class="form-label">Sekolah</label><input type="text" class="form-control" name="sekolah" id="pmSekolah" placeholder="Sekolah"></div>

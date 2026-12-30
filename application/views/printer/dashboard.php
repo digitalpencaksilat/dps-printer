@@ -10,7 +10,7 @@ $previewSuffix = $suffix!=='' ? '/'.$suffix : '';
 <?= $this->load->view('components/action_toolbar', [
     'eyebrow'=>'Printer',
     'title'=>'Dashboard Pencetakan Sertifikat',
-    'description'=>'Kelola background, tata letak, domain QR Code, lalu cetak sertifikat peserta tanding dan seni.',
+    'description'=>'Kelola background, tata letak, domain QR Code, lalu cetak sertifikat peserta tanding, seni, dan official.',
     'toolbarClass'=>'mb-4',
     'actions'=>[
         ['tag'=>'button','label'=>'Upload Background','class'=>'btn-outline-secondary','attrs'=>['data-bs-toggle'=>'modal','data-bs-target'=>'#modalUpload']],
@@ -60,7 +60,7 @@ $previewSuffix = $suffix!=='' ? '/'.$suffix : '';
 
 <section class="admin-card mb-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div><p class="eyebrow mb-1">Penomoran</p><h3 class="section-title h5 mb-0"><i class="fa-solid fa-certificate text-warning me-2"></i>Pengaturan & Generate Nomor Sertifikat</h3></div>
+        <div><p class="eyebrow mb-1">Sertifikat</p><h3 class="section-title h5 mb-0"><i class="fa-solid fa-certificate text-warning me-2"></i>Pengaturan & Generate Nomor Sertifikat</h3></div>
         <span class="status-badge neutral fs-6"><?= (int)($statNomor['sudah']??0) ?> / <?= (int)($statNomor['total']??0) ?> tergenerate</span>
     </div>
     <div class="row g-4">
@@ -88,6 +88,8 @@ $previewSuffix = $suffix!=='' ? '/'.$suffix : '';
         <?= form_close() ?>
     </div>
 </section>
+
+<?= $this->load->view('printer/_official_numbering', ['official' => $official ?? null], TRUE) ?>
 
 <?= $this->load->view('printer/_sptjm_numbering', ['numbering' => $sptjm_numbering ?? null], TRUE) ?>
 

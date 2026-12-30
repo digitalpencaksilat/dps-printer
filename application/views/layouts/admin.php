@@ -61,7 +61,7 @@ if(empty($eventLogoV)) $eventLogoV = $logoPath;
                         </div>
                     </div>
 
-                    <?php $isCetak = in_array($activeMenu, ['cetak_tanding','cetak_seni'], true); ?>
+                    <?php $isCetak = in_array($activeMenu, ['cetak_tanding','cetak_seni','cetak_official'], true); ?>
                     <div>
                         <a class="admin-nav-link <?= $isCetak?'active':'' ?>" data-bs-toggle="collapse" href="#printerCetakSubmenu" role="button" aria-expanded="<?= $isCetak?'true':'false' ?>" aria-controls="printerCetakSubmenu">
                             <span class="label-block"><i class="fas fa-certificate"></i><span>Sertifikat Peserta</span></span>
@@ -71,6 +71,7 @@ if(empty($eventLogoV)) $eventLogoV = $logoPath;
                             <div class="admin-submenu-inner">
                                 <a class="admin-submenu-link <?= $activeMenu==='cetak_tanding'?'active':'' ?>" href="<?= site_url('sertifikat/peserta-tanding') ?>">Peserta Tanding</a>
                                 <a class="admin-submenu-link <?= $activeMenu==='cetak_seni'?'active':'' ?>" href="<?= site_url('sertifikat/peserta-seni') ?>">Peserta Seni</a>
+                                <a class="admin-submenu-link <?= $activeMenu==='cetak_official'?'active':'' ?>" href="<?= site_url('sertifikat/official') ?>">Official</a>
                             </div>
                         </div>
                     </div>
@@ -89,7 +90,7 @@ if(empty($eventLogoV)) $eventLogoV = $logoPath;
                         </div>
                     </div>
 
-                    <?php $isGenerate = in_array($activeMenu, ['generate_sertifikat','generate_sptjm'], true); ?>
+                    <?php $isGenerate = in_array($activeMenu, ['generate_sertifikat','generate_sertifikat_official','generate_sptjm'], true); ?>
                     <div>
                         <a class="admin-nav-link <?= $isGenerate?'active':'' ?>" data-bs-toggle="collapse" href="#printerGenerateSubmenu" role="button" aria-expanded="<?= $isGenerate?'true':'false' ?>" aria-controls="printerGenerateSubmenu">
                             <span class="label-block"><i class="fas fa-file-zipper"></i><span>Generate Batch</span></span>
@@ -98,6 +99,7 @@ if(empty($eventLogoV)) $eventLogoV = $logoPath;
                         <div class="admin-submenu collapse <?= $isGenerate?'show':'' ?>" id="printerGenerateSubmenu">
                             <div class="admin-submenu-inner">
                                 <a class="admin-submenu-link <?= $activeMenu==='generate_sertifikat'?'active':'' ?>" href="<?= site_url('generate-sertifikat') ?>">Sertifikat</a>
+                                <a class="admin-submenu-link <?= $activeMenu==='generate_sertifikat_official'?'active':'' ?>" href="<?= site_url('generate-sertifikat-official') ?>">Sertifikat Official</a>
                                 <a class="admin-submenu-link <?= $activeMenu==='generate_sptjm'?'active':'' ?>" href="<?= site_url('sptjm/generate') ?>">SPTJM</a>
                             </div>
                         </div>

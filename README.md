@@ -121,6 +121,15 @@ Sesuaikan nama akun jika worker Apache Anda berbeda.
 
 Membuka tinjauan tidak mengambil nomor. Klik cetak mengambil nomor bila belum ada; status ditandai manual. Cetak ulang memakai nomor lama dan profil terbaru. Reset menghapus semua nomor SPTJM sehingga nomor lama bisa terpakai lagi, tanpa mengubah status cetak atau nomor sertifikat. Cetak sampai tepi memerlukan printer dengan mode borderless.
 
+## 🧑‍💼 Sertifikat official
+
+Untuk database event yang sudah ada, cadangkan lalu jalankan `database/add_official_certificate.sql` (menambah `nomor_sertifikat` dan `status_sertifikat` pada tabel `official`).
+
+1. Di Dashboard, isi **Suffix Nomor Official**. Suffix ini harus berbeda dari suffix atlet; urutan official dihitung sendiri mulai `0001`.
+2. Cetak satuan lewat **Sertifikat Peserta → Official**, atau sekaligus lewat **Generate Batch → Sertifikat Official**.
+
+Background dan tata letak sama dengan sertifikat atlet, baris kategori berisi **OFFICIAL**, tanpa QR Code. Official yang namanya belum diisi (misalnya `-`) tidak bisa dicetak atau diberi nomor. Setelah memperbarui aplikasi, restart worker batch PDF.
+
 ## 📦 Worker batch PDF
 
 Satu worker melayani sertifikat dan SPTJM (macOS dan Linux). Lakukan instalasi selagi ada internet bila event berjalan offline.
@@ -132,7 +141,7 @@ sh setup-permissions.sh      # sekali saja: izin bersama untuk Apache dan worker
 npm run print-batch:worker   # biarkan berjalan berdampingan dengan Apache
 ```
 
-Lalu buka menu **Generate Batch → Sertifikat** atau **SPTJM**. Panduan dan status worker tampil di kedua halaman.
+Lalu buka menu **Generate Batch → Sertifikat**, **Sertifikat Official**, atau **SPTJM**. Panduan dan status worker tampil di kedua halaman.
 
 - Antrean ada di `application/cache/print_batch_jobs/`, hasil di `uploads/print-batch/` (tertutup dari web). Lokasi hasil bisa dipindah dengan env `DPS_PRINT_BATCH_STORAGE` pada Apache **dan** worker.
 - Generate batch mengambil nomor sertifikat atau SPTJM bagi peserta yang belum punya. Status cetak SPTJM tetap ditandai manual.
@@ -144,6 +153,7 @@ Lalu buka menu **Generate Batch → Sertifikat** atau **SPTJM**. Panduan dan sta
 | `/login`, `/logout`, `/dashboard` | Autentikasi dan ringkasan |
 | `/sertifikat/peserta-tanding`, `/sertifikat/peserta-seni` | Cetak sertifikat |
 | `/perolehan-medali-tanding`, `/perolehan-medali-seni` | Medali |
+| `/sertifikat/official`, `/generate-sertifikat-official` | Cetak dan batch sertifikat official |
 | `/pengaturan-tata-letak` | Editor sertifikat |
 | `/generate-sertifikat`, `/sptjm/generate` | Batch PDF/ZIP |
 | `/sptjm/pengaturan`, `/sptjm/peserta-tanding`, `/sptjm/peserta-seni` | SPTJM |

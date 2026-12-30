@@ -13,6 +13,8 @@ abstract class Print_batch_jobs
     protected const KIND = '';
     /** Nama dokumen untuk pesan dan nama file unduhan. */
     protected const LABEL = '';
+    /** Sebutan orang yang dicetak, untuk pesan dan nama ZIP. */
+    protected const SUBJECT = 'peserta';
 
     protected $ci;
     private $queue;
@@ -40,18 +42,18 @@ abstract class Print_batch_jobs
     public function create($owner, $selection)
     {
         if (!is_array($selection) || !$selection) {
-            throw new InvalidArgumentException('Pilih minimal satu peserta.');
+            throw new InvalidArgumentException('Pilih minimal satu ' . static::SUBJECT . '.');
         }
         $selected = [];
         foreach ($selection as $key) {
-            if (!is_string($key) || !preg_match('/\A(?:tanding|seni):[1-9][0-9]*\z/', $key)) {
-                throw new InvalidArgumentException('Pilihan peserta tidak valid.');
+            if (!is_string($key) || !preg_match('/\A(?:tanding|seni|official):[1-9][0-9]*\z/', $key)) {
+                throw new InvalidArgumentException('Pilihan ' . static::SUBJECT . ' tidak valid.');
             }
             $selected[$key] = true;
         }
         $eligible = $this->participants();
         if (array_diff_key($selected, $eligible)) {
-            throw new InvalidArgumentException('Ada peserta yang tidak tersedia. Muat ulang halaman dan periksa pilihan.');
+            throw new InvalidArgumentException('Ada ' . static::SUBJECT . ' yang tidak tersedia. Muat ulang halaman dan periksa pilihan.');
         }
         if (!$this->worker_alive()) {
             throw new RuntimeException('Worker PDF heartbeat is missing or stale');
@@ -161,7 +163,7 @@ abstract class Print_batch_jobs
         $type = 'application/zip';
         // Waktu batch selesai, sehingga nama tetap sama saat diunduh ulang.
         $fallback = $name = static::LABEL . '-' . date('Y-m-d-Hi', filemtime($dir . '/result.json'))
-            . '-' . count($result['files']) . '-peserta.zip';
+            . '-' . count($result['files']) . '-' . static::SUBJECT . '.zip';
         $path = $dir . '/result.zip';
         if ($artifact !== 'zip') {
             if (strlen($artifact) > strlen((string) count($result['files']))) {
