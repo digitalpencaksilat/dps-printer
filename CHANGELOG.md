@@ -2,6 +2,13 @@
 
 Format versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.1.0](https://github.com/digitalpencaksilat/dps-printer/compare/v1.0.0...v1.1.0) (2026-12-30)
+
+
+### Features
+
+* generate batch PDF untuk sertifikat dan SPTJM ([ccb2195](https://github.com/digitalpencaksilat/dps-printer/commit/ccb2195ff2d75b4f935b608d35fc5724da08946c))
+
 ## 1.0.0 (2026-12-30)
 
 ### Features
