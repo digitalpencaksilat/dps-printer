@@ -2,6 +2,13 @@
 
 Format versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.3.1](https://github.com/digitalpencaksilat/dps-printer/compare/v1.3.0...v1.3.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* seragamkan menu aksi halaman cetak dan perbaiki tombol Pilih Kolom ([63996a4](https://github.com/digitalpencaksilat/dps-printer/commit/63996a40533f59a208c2e568c7d44bd5bfc3514d))
+
 ## [1.3.0](https://github.com/digitalpencaksilat/dps-printer/compare/v1.2.0...v1.3.0) (2026-12-30)
 
 
