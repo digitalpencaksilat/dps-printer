@@ -181,7 +181,7 @@ Memakai [Semantic Versioning](https://semver.org/lang/id/) dan [release-please](
 | `feat:` | `feat: cetak ID card` | 1.0.0 → 1.**1**.0 |
 | `feat!:` | `feat!: ubah skema database` | 1.0.0 → **2**.0.0 |
 
-Setelah push ke `main`, sebuah **Release PR** dibuat atau diperbarui. Merge PR itu untuk membuat tag, GitHub Release, serta memperbarui `CHANGELOG.md` dan `VERSION`.
+Setelah push ke `main` yang berisi `feat:` atau `fix:`, workflow membuat **Release PR** dan langsung me-merge-nya, lalu membuat tag, GitHub Release, serta memperbarui `CHANGELOG.md` dan `VERSION`. Jalankan `git pull` sebelum commit berikutnya.
 
 ## 📄 Lisensi
 
