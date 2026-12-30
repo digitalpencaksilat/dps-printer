@@ -1,8 +1,8 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed'); ?>
 <section class="admin-card mb-4" id="penomoran-sptjm">
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-        <div><p class="eyebrow mb-1">Penomoran SPTJM</p><h3 class="section-title h5 mb-0">Pengaturan &amp; Generate Nomor SPTJM</h3></div>
-        <a class="btn btn-outline-secondary rounded-pill" href="<?= site_url('sptjm/pengaturan') ?>">Pengaturan SPTJM</a>
+        <div><p class="eyebrow mb-1">SPTJM</p><h3 class="section-title h5 mb-0"><i class="fa-solid fa-file-signature text-danger me-2"></i>Pengaturan &amp; Generate Nomor SPTJM</h3></div>
+        <?php if ($numbering): ?><span class="status-badge neutral fs-6"><?= array_sum(array_column($numbering['stats'], 'sudah')) ?> / <?= array_sum(array_column($numbering['stats'], 'total')) ?> tergenerate</span><?php endif; ?>
     </div>
     <?php if (!$numbering): ?>
         <p class="alert alert-warning mb-0">Penomoran SPTJM belum tersedia. Periksa status migrasi di Pengaturan SPTJM.</p>
@@ -26,9 +26,7 @@
                 <?= form_close() ?>
             </div>
             <div class="col-lg-6">
-                <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
-                    <span class="fw-semibold">Progres Penomoran</span><span class="status-badge neutral"><?= $numbered ?> / <?= $total ?></span>
-                </div>
+                <label class="form-label fw-semibold">Progres Penomoran</label>
                 <div class="progress" style="height:1.5rem" role="progressbar" aria-label="Progres penomoran SPTJM" aria-valuenow="<?= $percent ?>" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-success" style="width:<?= $percent ?>%"><?= $percent ?>%</div></div>
                 <p class="small text-muted mt-1 mb-0"><?= $pending ?> hasil belum memiliki nomor SPTJM.</p>
             </div>
@@ -36,7 +34,7 @@
         <hr class="my-4">
         <div class="d-flex flex-wrap gap-2">
             <?= form_open('sptjm/bulk', ['id' => 'formGenerateSptjm'], ['return_to' => 'dashboard']) ?>
-            <button type="submit" class="btn btn-admin-brand rounded-pill" <?= !$pending || $suffix === '' ? 'disabled' : '' ?>>Generate Semua (Belum Ada)</button>
+            <button type="submit" class="btn btn-admin-brand rounded-pill px-4"><i class="fa-solid fa-wand-magic-sparkles me-1"></i> Generate Semua (Belum Ada)</button>
             <?= form_close() ?>
             <?php if ($numbering['reset_enabled']): ?>
                 <?= form_open('sptjm/reset', ['id' => 'formResetSptjm'], ['return_to' => 'dashboard']) ?>
