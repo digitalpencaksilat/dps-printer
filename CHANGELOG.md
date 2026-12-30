@@ -2,6 +2,20 @@
 
 Format versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.2.0](https://github.com/digitalpencaksilat/dps-printer/compare/v1.1.0...v1.2.0) (2026-12-30)
+
+
+### Features
+
+* hapus riwayat batch beserta file hasilnya ([d266000](https://github.com/digitalpencaksilat/dps-printer/commit/d2660005f94dce3f4566e08fa6847058fb70c1c2))
+* nama ZIP batch berisi tanggal dan jumlah peserta ([d266000](https://github.com/digitalpencaksilat/dps-printer/commit/d2660005f94dce3f4566e08fa6847058fb70c1c2))
+
+
+### Bug Fixes
+
+* kartu status job hanya menampilkan progress ([d266000](https://github.com/digitalpencaksilat/dps-printer/commit/d2660005f94dce3f4566e08fa6847058fb70c1c2))
+* Pilih Semua hanya memilih hasil pencarian ([d266000](https://github.com/digitalpencaksilat/dps-printer/commit/d2660005f94dce3f4566e08fa6847058fb70c1c2))
+
 ## [1.1.0](https://github.com/digitalpencaksilat/dps-printer/compare/v1.0.0...v1.1.0) (2026-12-30)
 
 

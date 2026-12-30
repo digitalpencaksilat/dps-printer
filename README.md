@@ -7,7 +7,7 @@
 **Stasiun cetak sertifikat dan SPTJM untuk kejuaraan pencak silat**
 
 <!-- x-release-please-start-version -->
-![Versi](https://img.shields.io/static/v1?label=versi&message=1.1.0&color=C60000)
+![Versi](https://img.shields.io/static/v1?label=versi&message=1.2.0&color=C60000)
 <!-- x-release-please-end -->
 ![PHP](https://img.shields.io/badge/PHP-7.3-777BB4?logo=php&logoColor=white)
 ![CodeIgniter](https://img.shields.io/badge/CodeIgniter-3.1.13-EF4223?logo=codeigniter&logoColor=white)
