@@ -24,17 +24,30 @@
                     <td class="text-capitalize"><?= html_escape($o->nama_kontingen) ?></td>
                     <td><span class="nomor-cell"><?= $o->nomor_sertifikat?'<code class="text-success">'.html_escape($o->nomor_sertifikat).'</code>':'<span class="text-muted">—</span>' ?></span> <?php if($bernama && !$o->nomor_sertifikat): ?><button type="button" class="btn btn-sm btn-link p-0 ms-1 btn-generate-nomor" data-jenis="official" data-id="<?= (int)$o->id_official ?>" title="Generate nomor"><i class="fa-solid fa-wand-magic-sparkles"></i></button><?php endif; ?></td>
                     <td><?php if($dicetak): ?><span class="status-badge success">Dicetak</span><?php else: ?><span class="status-badge neutral">Belum</span><?php endif; ?></td>
-                    <td class="text-end">
+                    <td class="text-end no-export">
                         <?php if($bernama): ?>
-                        <div class="d-inline-flex gap-1">
-                            <button type="button" class="btn btn-sm btn-outline-danger rounded-pill" onclick="printSertifikat(this)" data-link="<?= html_escape(site_url('official/sertifikat/'.(int)$o->id_official)) ?>" data-nama="<?= html_escape(strtoupper($o->nama_official)) ?>" data-kontingen="<?= html_escape(strtoupper($o->nama_kontingen)) ?>" data-sekolah="" data-nomor="<?= html_escape((string)$o->nomor_sertifikat) ?>" data-kategori="OFFICIAL"><i class="fa-solid fa-print me-1"></i> Cetak</button>
-                            <?= form_open('sertifikat/ubah-status', ['class'=>'d-inline']) ?>
-                                <input type="hidden" name="jenis_peserta" value="official">
-                                <input type="hidden" name="id_peserta" value="<?= (int)$o->id_official ?>">
-                                <input type="hidden" name="status" value="<?= $dicetak?'belum_dicetak':'sudah_dicetak' ?>">
-                                <input type="hidden" name="halaman_kembali" value="official">
-                                <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill"><?= $dicetak?'Tandai belum':'Tandai dicetak' ?></button>
-                            <?= form_close() ?>
+                        <div class="dropdown">
+                            <button type="button" class="btn btn-sm admin-action-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="Aksi">
+                                <i class="fas fa-ellipsis-vertical"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow">
+                                <li>
+                                    <button type="button" class="dropdown-item" onclick="printSertifikat(this)" data-link="<?= html_escape(site_url('official/sertifikat/'.(int)$o->id_official)) ?>" data-nama="<?= html_escape(strtoupper($o->nama_official)) ?>" data-kontingen="<?= html_escape(strtoupper($o->nama_kontingen)) ?>" data-sekolah="" data-nomor="<?= html_escape((string)$o->nomor_sertifikat) ?>" data-kategori="OFFICIAL">
+                                        <i class="fas fa-print me-2 text-muted"></i> Cetak Sertifikat Official
+                                    </button>
+                                </li>
+                                <li>
+                                    <?= form_open('sertifikat/ubah-status', ['class'=>'d-inline m-0 p-0', 'id'=>'form-status-official-'.(int)$o->id_official]) ?>
+                                        <input type="hidden" name="jenis_peserta" value="official">
+                                        <input type="hidden" name="id_peserta" value="<?= (int)$o->id_official ?>">
+                                        <input type="hidden" name="status" value="<?= $dicetak?'belum_dicetak':'sudah_dicetak' ?>">
+                                        <input type="hidden" name="halaman_kembali" value="official">
+                                    <?= form_close() ?>
+                                    <button type="submit" form="form-status-official-<?= (int)$o->id_official ?>" class="dropdown-item">
+                                        <i class="fas fa-check-double me-2 text-muted"></i> <?= $dicetak?'Tandai Belum Dicetak':'Tandai Sudah Dicetak' ?>
+                                    </button>
+                                </li>
+                            </ul>
                         </div>
                         <?php else: ?><span class="text-muted small">—</span><?php endif; ?>
                     </td>

@@ -25,9 +25,24 @@
                     <td><?= ($p->status_sertifikat??'')==='sudah_dicetak'?'<span class="status-badge success">Dicetak</span>':'<span class="status-badge neutral">Belum</span>' ?></td>
                     <td class="text-end no-export">
                         <div class="dropdown">
-                            <button type="button" class="btn btn-sm btn-outline-danger rounded-pill dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="fa-solid fa-print me-1"></i> Cetak</button>
+                            <button type="button" class="btn btn-sm admin-action-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="Aksi">
+                                <i class="fas fa-ellipsis-vertical"></i>
+                            </button>
                             <ul class="dropdown-menu dropdown-menu-end shadow">
-                                <li><?= $this->load->view('printer/_aksi_cetak_seni', ['atlet' => $p, 'label_cetak' => 'Sebagai Peserta', 'kategori_cetak' => $kategoriPeserta], TRUE) ?></li>
+                                <li>
+                                    <?= $this->load->view('printer/_aksi_cetak_seni', ['atlet' => $p, 'label_cetak' => 'Cetak Sertifikat Peserta', 'kategori_cetak' => $kategoriPeserta], TRUE) ?>
+                                </li>
+                                <li>
+                                    <?= form_open('sertifikat/ubah-status', ['class'=>'d-inline m-0 p-0', 'id'=>'form-status-seni-'.(int)$p->id_peserta_seni]) ?>
+                                        <input type="hidden" name="jenis_peserta" value="seni">
+                                        <input type="hidden" name="id_peserta" value="<?= (int)$p->id_peserta_seni ?>">
+                                        <input type="hidden" name="status" value="<?= ($p->status_sertifikat??'')==='sudah_dicetak'?'belum_dicetak':'sudah_dicetak' ?>">
+                                        <input type="hidden" name="halaman_kembali" value="peserta-seni">
+                                    <?= form_close() ?>
+                                    <button type="submit" form="form-status-seni-<?= (int)$p->id_peserta_seni ?>" class="dropdown-item">
+                                        <i class="fas fa-check-double me-2 text-muted"></i> <?= ($p->status_sertifikat??'')==='sudah_dicetak'?'Tandai Belum Dicetak':'Tandai Sudah Dicetak' ?>
+                                    </button>
+                                </li>
                             </ul>
                         </div>
                     </td>

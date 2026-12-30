@@ -348,7 +348,12 @@
             buttons.push(Object.assign({
                 extend: 'colvis',
                 className: 'btn btn-outline-secondary btn-sm',
-                text: '<i class="fas fa-columns me-1"></i> Pilih Kolom'
+                text: '<i class="fas fa-columns me-1"></i> Pilih Kolom',
+                // Buttons selalu menambah .btn-secondary; tanpa dibuang, teks outline abu-abu
+                // jatuh di atas latar abu-abu yang sama.
+                init: function (api, node) {
+                    $(node).removeClass('btn-secondary');
+                }
             }, config.colvis || {}));
 
             // Excel

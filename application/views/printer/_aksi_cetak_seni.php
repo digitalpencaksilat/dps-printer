@@ -4,4 +4,4 @@
     data-kontingen="<?= html_escape(strtoupper($atlet->nama_kontingen)) ?>"
     data-sekolah="<?= html_escape(strtoupper((string) ($atlet->nama_sekolah ?? ''))) ?>"
     data-nomor="<?= html_escape((string) ($atlet->nomor_sertifikat ?? '')) ?>"
-    data-kategori="<?= html_escape($kategori_cetak) ?>"><i class="fas fa-print me-1"></i> <?= html_escape($label_cetak) ?></button>
+    data-kategori="<?= html_escape($kategori_cetak) ?>"><i class="fas fa-print me-2 text-muted"></i> <?= html_escape($label_cetak) ?></button>

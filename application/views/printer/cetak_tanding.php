@@ -26,11 +26,30 @@
                     <td><?= $p->jenis_medali??'–' ? '<span class="medal-badge '.html_escape($p->jenis_medali??'').'">'.html_escape(ucfirst($p->jenis_medali??'')).'</span>' : '<span class="text-muted">—</span>' ?></td>
                     <td><span class="nomor-cell"><?= $p->nomor_sertifikat?'<code class="text-success">'.html_escape($p->nomor_sertifikat).'</code>':'<span class="text-muted">—</span>' ?></span> <?php if(!$p->nomor_sertifikat): ?><button type="button" class="btn btn-sm btn-link p-0 ms-1 btn-generate-nomor" data-jenis="tanding" data-id="<?= (int)$p->id_peserta_tanding ?>" title="Generate nomor"><i class="fa-solid fa-wand-magic-sparkles"></i></button><?php endif; ?></td>
                     <td><?php if(($p->status_sertifikat??'')==='sudah_dicetak'): ?><span class="status-badge success">Dicetak</span><?php else: ?><span class="status-badge neutral">Belum</span><?php endif; ?></td>
-                    <td class="text-end">
-                        <div class="dropdown"><button type="button" class="btn btn-sm btn-outline-danger rounded-pill dropdown-toggle" data-bs-toggle="dropdown"><i class="fa-solid fa-print me-1"></i> Cetak</button>
-                        <ul class="dropdown-menu dropdown-menu-end shadow">
-                            <li><button type="button" class="dropdown-item" onclick="printSertifikat(this)" data-link="<?= html_escape($link) ?>" data-nama="<?= html_escape(strtoupper($p->nama_pendaftar)) ?>" data-kontingen="<?= html_escape(strtoupper($p->nama_kontingen)) ?>" data-sekolah="<?= html_escape(strtoupper((string)($p->nama_sekolah??''))) ?>" data-nomor="<?= html_escape((string)($p->nomor_sertifikat??'')) ?>" data-kategori="<?= html_escape($kategoriPeserta) ?>">Sebagai Peserta</button></li>
-                        </ul></div>
+                    <td class="text-end no-export">
+                        <div class="dropdown">
+                            <button type="button" class="btn btn-sm admin-action-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="Aksi">
+                                <i class="fas fa-ellipsis-vertical"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow">
+                                <li>
+                                    <button type="button" class="dropdown-item" onclick="printSertifikat(this)" data-link="<?= html_escape($link) ?>" data-nama="<?= html_escape(strtoupper($p->nama_pendaftar)) ?>" data-kontingen="<?= html_escape(strtoupper($p->nama_kontingen)) ?>" data-sekolah="<?= html_escape(strtoupper((string)($p->nama_sekolah??''))) ?>" data-nomor="<?= html_escape((string)($p->nomor_sertifikat??'')) ?>" data-kategori="<?= html_escape($kategoriPeserta) ?>">
+                                        <i class="fas fa-print me-2 text-muted"></i> Cetak Sertifikat Peserta
+                                    </button>
+                                </li>
+                                <li>
+                                    <?= form_open('sertifikat/ubah-status', ['class'=>'d-inline m-0 p-0', 'id'=>'form-status-tanding-'.(int)$p->id_peserta_tanding]) ?>
+                                        <input type="hidden" name="jenis_peserta" value="tanding">
+                                        <input type="hidden" name="id_peserta" value="<?= (int)$p->id_peserta_tanding ?>">
+                                        <input type="hidden" name="status" value="<?= ($p->status_sertifikat??'')==='sudah_dicetak'?'belum_dicetak':'sudah_dicetak' ?>">
+                                        <input type="hidden" name="halaman_kembali" value="peserta-tanding">
+                                    <?= form_close() ?>
+                                    <button type="submit" form="form-status-tanding-<?= (int)$p->id_peserta_tanding ?>" class="dropdown-item">
+                                        <i class="fas fa-check-double me-2 text-muted"></i> <?= ($p->status_sertifikat??'')==='sudah_dicetak'?'Tandai Belum Dicetak':'Tandai Sudah Dicetak' ?>
+                                    </button>
+                                </li>
+                            </ul>
+                        </div>
                     </td>
                 </tr>
                 <?php endforeach; ?>
@@ -49,13 +68,3 @@ window.CSRF_HASH='<?= $this->security->get_csrf_hash() ?>';
 </script>
 <script src="<?= base_url('assets/js/admin/printer-cetak.js') ?>"></script>
 <script>document.addEventListener('DOMContentLoaded',function(){ if(window.jQuery) initPrinterCetakTable('#tableCetakTanding'); });</script>
-
-<!-- status ubah -->
-<?php foreach($data_peserta_tanding as $p): ?>
-<?= form_open('sertifikat/ubah-status', ['class'=>'d-none']) ?>
-    <input type="hidden" name="jenis_peserta" value="tanding">
-    <input type="hidden" name="id_peserta" value="<?= (int)$p->id_peserta_tanding ?>">
-    <input type="hidden" name="status" value="<?= ($p->status_sertifikat==='sudah_dicetak')?'belum_dicetak':'sudah_dicetak' ?>">
-    <input type="hidden" name="halaman_kembali" value="peserta-tanding">
-<?= form_close() ?>
-<?php endforeach; ?>
