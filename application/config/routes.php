@@ -10,6 +10,11 @@ $route['sptjm/hapus/(kop|background|ttd|cap)'] = 'sptjm/hapus/$1';
 foreach (['surat', 'cetak', 'nomor', 'status'] as $action) {
     $route['sptjm/' . $action . '/(tanding|seni)/(:num)'] = 'sptjm/' . $action . '/$1/$2';
 }
+$route['sptjm/generate'] = 'sptjm/generate';
+$route['sptjm/generate/proses'] = 'sptjm/generate_proses';
+$route['sptjm/generate/riwayat'] = 'sptjm/generate_riwayat';
+$route['sptjm/generate/status/(:any)'] = 'sptjm/generate_status/$1';
+$route['sptjm/generate/download/(:any)/(:any)'] = 'sptjm/generate_download/$1/$2';
 $route['sptjm/peserta-tanding'] = 'sptjm/daftar/tanding';
 $route['sptjm/peserta-seni'] = 'sptjm/daftar/seni';
 $route['sertifikat-pemenang-tanding'] = 'perolehan_medali_tanding/index';

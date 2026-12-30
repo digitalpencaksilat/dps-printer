@@ -1,14 +1,19 @@
 # Graph Report - dps-printer  (2026-12-30)
 
 ## Corpus Check
-- 117 files · ~37,465 words
+- 122 files · ~39,102 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 6 file(s) not represented in the graph (top: (none) 6)
 
 ## Summary
-- 509 nodes · 667 edges · 97 communities (14 shown, 83 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 13 edges (avg confidence: 0.85)
+- 546 nodes · 720 edges · 105 communities (15 shown, 90 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 15 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
+
+## Graph Freshness
+- Built from commit: `d336c035`
+- Run `git rev-parse HEAD` and compare to check if the graph is stale.
+- Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - Printer_model
@@ -18,17 +23,25 @@
 - release-please-config.json
 - MY_Model
 - Printer_model
-- bracket-pdf-worker.js
+- MY_Controller
+- print-batch-worker.js
+- .access_denied
 - Sptjm_model
+- .__construct
 - Sptjm
-- Certificate_jobs
+- generate_batch.php
+- Sptjm_letter
+- Print_batch_jobs
+- .batch_json
 - certificate_editor.js
+- Config
+- _panduan_worker.php
 - 🥋 DPS Printer
 - qrcode.min.js
 - Auth
 - Id_card_layout_library
+- setup-permissions.sh
 - connect
-- generate_sertifikat.php
 - Certificate_snapshot
 - Config_form_library
 - MY_Security
@@ -39,18 +52,20 @@
 - CLAUDE.md
 
 ## God Nodes (most connected - your core abstractions)
-1. `Printer` - 28 edges
-2. `Sptjm` - 23 edges
-3. `Printer_model` - 22 edges
-4. `Sptjm_model` - 21 edges
-5. `Certificate_jobs` - 18 edges
-6. `MY_Controller` - 16 edges
+1. `Printer` - 25 edges
+2. `Sptjm` - 25 edges
+3. `MY_Controller` - 24 edges
+4. `Print_batch_jobs` - 23 edges
+5. `Printer_model` - 22 edges
+6. `Sptjm_model` - 21 edges
 7. `MY_Model` - 15 edges
 8. `Kelompok_peserta_seni_model` - 13 edges
 9. `renderProperties()` - 10 edges
 10. `Perolehan_medali_seni_model` - 9 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `Printer` --inherits--> `MY_Controller`  [EXTRACTED]
+  application/controllers/Printer.php → application/core/MY_Controller.php
 - `Sptjm` --inherits--> `MY_Controller`  [EXTRACTED]
   application/controllers/Sptjm.php → application/core/MY_Controller.php
 - `Config` --inherits--> `MY_Controller`  [EXTRACTED]
@@ -59,17 +74,11 @@
   application/controllers/Perolehan_medali_seni.php → application/core/MY_Controller.php
 - `Perolehan_medali_tanding` --inherits--> `MY_Controller`  [EXTRACTED]
   application/controllers/Perolehan_medali_tanding.php → application/core/MY_Controller.php
-- `Peserta_seni` --inherits--> `MY_Controller`  [EXTRACTED]
-  application/controllers/Peserta_seni.php → application/core/MY_Controller.php
 
 ## Import Cycles
 - None detected.
 
-## Communities (97 total, 83 thin omitted)
-
-### Community 1 - "Printer"
-Cohesion: 0.05
-Nodes (11): Config, Perolehan_medali_seni, Perolehan_medali_tanding, Peserta_seni, Peserta_tanding, {closure#1}(), {closure#2}(), {closure#3}() (+3 more)
+## Communities (105 total, 90 thin omitted)
 
 ### Community 2 - "release-please.yml"
 Cohesion: 0.12
@@ -91,13 +100,25 @@ Nodes (6): MY_Model, Kelompok_peserta_seni_model, Perolehan_medali_seni_model, P
 Cohesion: 0.10
 Nodes (5): Resources_model, Peserta_tanding_model_simple, Services_model, User_admin_model, Print_layout_model
 
-### Community 10 - "bracket-pdf-worker.js"
-Cohesion: 0.06
-Nodes (39): jszip, pdf-lib, playwright, allowedUrl(), atomicJson(), certificateStorage(), { chromium }, fs (+31 more)
+### Community 10 - "print-batch-worker.js"
+Cohesion: 0.07
+Nodes (35): jszip, playwright, dependencies, jszip@^3.10.1, playwright@^1.49.1, description, name, private (+27 more)
 
 ### Community 12 - "Sptjm_model"
 Cohesion: 0.13
 Nodes (8): {closure#11}(), {closure#2}(), {closure#5}(), {closure#6}(), {closure#7}(), {closure#8}(), {closure#9}(), Sptjm_model
+
+### Community 15 - "generate_batch.php"
+Cohesion: 0.35
+Nodes (10): esc(), getChecks(), loadBatches(), refresh(), renderBatches(), requestJson(), showWorker(), startPolling() (+2 more)
+
+### Community 17 - "Print_batch_jobs"
+Cohesion: 0.12
+Nodes (3): Certificate_jobs, Print_batch_jobs, Sptjm_jobs
+
+### Community 18 - ".batch_json"
+Cohesion: 0.53
+Nodes (4): {closure#1}(), {closure#2}(), {closure#3}(), {closure#4}()
 
 ### Community 19 - "certificate_editor.js"
 Cohesion: 0.31
@@ -115,30 +136,26 @@ Nodes (5): a(), b(), d(), r(), s()
 Cohesion: 0.54
 Nodes (7): connect(), select(), fit(), movable(), move(), start(), sync()
 
-### Community 29 - "generate_sertifikat.php"
-Cohesion: 0.43
-Nodes (6): getChecks(), loadBatches(), renderBatches(), startPolling(), poll(), updateCount()
-
 ### Community 36 - "sptjm-layout.js"
 Cohesion: 0.46
 Nodes (6): fitPreview(), pointsChanged(), setText(), updatePreview(), updateProfile(), updateText()
 
 ## Knowledge Gaps
-- **83 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **90 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `MY_Model` connect `MY_Model` to `Printer_model`?**
-  _High betweenness centrality (0.035) - this node is a cross-community bridge._
+  _High betweenness centrality (0.030) - this node is a cross-community bridge._
 - **Should `Printer_model` be split into smaller, more focused modules?**
   _Cohesion score 0.12554112554112554 - nodes in this community are weakly interconnected._
-- **Why does `MY_Controller` connect `Printer` to `Sptjm`, `Auth`?**
-  _High betweenness centrality (0.028) - this node is a cross-community bridge._
+- **Why does `MY_Controller` connect `MY_Controller` to `Printer`, `.access_denied`, `.__construct`, `Sptjm`, `.batch_json`, `Config`, `Auth`?**
+  _High betweenness centrality (0.029) - this node is a cross-community bridge._
 - **Should `Printer` be split into smaller, more focused modules?**
-  _Cohesion score 0.05174825174825175 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.11578947368421053 - nodes in this community are weakly interconnected._
 - **Why does `Sptjm_model` connect `Sptjm_model` to `Printer_model`?**
-  _High betweenness centrality (0.025) - this node is a cross-community bridge._
+  _High betweenness centrality (0.022) - this node is a cross-community bridge._
 - **Should `release-please.yml` be split into smaller, more focused modules?**
   _Cohesion score 0.11764705882352941 - nodes in this community are weakly interconnected._
 - **Should `MY_Model` be split into smaller, more focused modules?**

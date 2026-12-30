@@ -12,6 +12,7 @@ class Sptjm extends MY_Controller
         parent::__construct();
         if ($this->session->userdata('level') !== 'printer') redirect('login');
         $this->load->model('Sptjm_model', 'sptjm');
+        $this->load->library('Sptjm_letter');
         $this->output->set_header('Cache-Control: private, no-store');
     }
 
@@ -19,12 +20,12 @@ class Sptjm extends MY_Controller
     {
         $ready = $this->sptjm->ready();
         $profile = $this->sptjm->profile();
-        $images = $this->imageUrls($profile);
+        $images = $this->sptjm_letter->image_urls($profile);
         $this->return_view([
             'title' => 'Pengaturan SPTJM', 'main_view' => 'sptjm/settings',
             'ready' => $ready, 'profile' => $profile, 'stats' => $ready ? $this->sptjm->stats() : [],
             'kop_url' => $images['kop'], 'image_urls' => $images, 'is_preview' => false,
-            'event_name' => $this->eventName(),
+            'event_name' => $this->sptjm_letter->event_name(),
             'layout_fields' => Sptjm_model::LAYOUT, 'reset_enabled' => $this->sptjm->reset_passcode() !== '',
         ]);
     }
@@ -147,6 +148,37 @@ class Sptjm extends MY_Controller
         });
     }
 
+    public function generate()
+    {
+        $this->requireSchema();
+        $this->batch_page('Sptjm_jobs', 'generate_sptjm', [
+            'title' => 'Generate Batch SPTJM',
+            'description' => 'Pilih peserta lalu generate SPTJM sekaligus dalam satu ZIP. Nomor yang belum ada diambil otomatis; status cetak tetap ditandai manual.',
+            'noun' => 'SPTJM',
+            'base' => 'sptjm/generate',
+        ]);
+    }
+
+    public function generate_proses()
+    {
+        return $this->batch_create('Sptjm_jobs');
+    }
+
+    public function generate_status($id = null)
+    {
+        return $this->batch_status('Sptjm_jobs', $id);
+    }
+
+    public function generate_riwayat()
+    {
+        return $this->batch_history('Sptjm_jobs');
+    }
+
+    public function generate_download($id = null, $artifact = null)
+    {
+        return $this->batch_download('Sptjm_jobs', $id, $artifact);
+    }
+
     public function daftar($jenis = null)
     {
         if (!in_array($jenis, ['tanding', 'seni'], true)) show_404();
@@ -190,7 +222,7 @@ class Sptjm extends MY_Controller
         ] as $field => $example) {
             if ($profile[$field] === '') $profile[$field] = $example;
         }
-        $this->load->view('sptjm/letter', $this->letterProfileData($profile, true) + [
+        $this->load->view('sptjm/letter', $this->sptjm_letter->profile_data($profile, true) + [
             'entry' => (object) ['nama_pendaftar' => 'Nama Peserta Contoh', 'nama_kontingen' => 'Kontingen Contoh'],
             'jenis' => 'tanding', 'id' => null, 'kelas' => 'A', 'juara' => 'Juara I Tanding Dewasa Putra Kelas A Pool 1',
             'hasil' => 'Juara I Tanding Dewasa Putra Kelas A Pool 1', 'pool' => '1', 'nomor' => '0001/' . ($profile['suffix'] !== '' ? $profile['suffix'] : 'CONTOH'),
@@ -272,42 +304,9 @@ class Sptjm extends MY_Controller
     private function letterData($jenis, $id): array
     {
         $this->requireSchema();
-        $entry = $this->sptjm->entry($jenis, $id);
-        if (!$entry) show_404();
-        $profile = $this->sptjm->profile();
-        $kelas = $jenis === 'tanding' ? (string) $entry->label : trim($entry->jenis_seni . ' ' . $entry->nama_seni);
-        $rank = ['emas' => 'Juara I', 'perak' => 'Juara II', 'perunggu' => 'Juara III'];
-        $pool = isset($entry->pool_label) && $entry->pool_label !== null ? (string) $entry->pool_label : '';
-        $juara = trim(($rank[$entry->jenis_medali] ?? 'Peserta') . ' ' . ucfirst($jenis) . ' '
-            . $entry->nama_kategori_usia . ' ' . ucfirst($entry->jenis_kelamin) . ' '
-            . ($jenis === 'tanding' ? 'Kelas ' : '') . $kelas
-            . ($pool !== '' ? ' Pool ' . $pool : ''));
-        return ['entry' => $entry, 'jenis' => $jenis, 'id' => $id, 'kelas' => $kelas, 'juara' => $juara, 'hasil' => $juara, 'pool' => $pool] + $this->letterProfileData($profile);
-    }
-
-    private function letterProfileData(array $profile, bool $is_preview = false): array
-    {
-        $image_urls = $this->imageUrls($profile);
-        return compact('profile', 'image_urls', 'is_preview') + [
-            'event_name' => $this->eventName(),
-            'kop_url' => $image_urls['background'] === '' ? $image_urls['kop'] : '',
-        ];
-    }
-
-    private function eventName(): string
-    {
-        return (string) ($this->get_setting('event_name') ?: 'Kejuaraan Pencak Silat');
-    }
-
-    private function imageUrls(array $profile): array
-    {
-        $urls = [];
-        foreach (self::IMAGE_FIELDS as $field) {
-            $file = $profile[$field];
-            $urls[$field] = preg_match('/\Asptjm-' . $field . '-[a-f0-9]{24}\.png\z/', $file)
-                && is_file(FCPATH . 'uploads/sertifikat/' . $file) ? base_url('uploads/sertifikat/' . $file) : '';
-        }
-        return $urls;
+        $data = $this->sptjm_letter->data($jenis, $id);
+        if (!$data) show_404();
+        return $data;
     }
 
     private function numberingReturn(): string

@@ -1,10 +1,12 @@
-<?php $activeMenu='generate_sertifikat'; ?>
+<?php defined('BASEPATH') OR exit('No direct script access allowed'); ?>
 <?= $this->load->view('components/action_toolbar', [
     'eyebrow'=>'Printer',
-    'title'=>'Generate Batch Sertifikat PDF',
-    'description'=>'Pilih peserta lalu generate PDF batch. Membutuhkan worker Node.js (bracket-pdf-worker.js) berjalan.',
+    'title'=>$batch['title'],
+    'description'=>$batch['description'],
     'actions'=>[['tag'=>'a','href'=>site_url('dashboard'),'label'=>'Kembali','class'=>'btn-outline-secondary']]
 ], TRUE) ?>
+
+<?= $this->load->view('printer/_panduan_worker', ['worker_installed'=>$worker_installed, 'worker_active'=>$worker_active], TRUE) ?>
 
 <section class="admin-card mb-4">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
@@ -58,10 +60,11 @@
 (function(){
     var csrfName='<?= $this->security->get_csrf_token_name() ?>';
     var csrfHash='<?= $this->security->get_csrf_hash() ?>';
-    var generateUrl='<?= site_url('generate-sertifikat/proses') ?>';
-    var statusUrl='<?= site_url('generate-sertifikat/riwayat') ?>';
-    var downloadBase='<?= site_url('generate-sertifikat/download') ?>/';
-    var statusSingleBase='<?= site_url('generate-sertifikat/status') ?>/';
+    var generateUrl='<?= site_url($batch['base'].'/proses') ?>';
+    var statusUrl='<?= site_url($batch['base'].'/riwayat') ?>';
+    var downloadBase='<?= site_url($batch['base'].'/download') ?>/';
+    var statusSingleBase='<?= site_url($batch['base'].'/status') ?>/';
+    var noun=<?= json_encode($batch['noun']) ?>;
 
     var $checkAll=document.getElementById('checkAll');
     var $filter=document.getElementById('filterPeserta');
@@ -83,17 +86,32 @@
     document.getElementById('btnDeselectAll')?.addEventListener('click',function(){ getChecks().forEach(function(cb){ cb.checked=false; }); if($checkAll) $checkAll.checked=false; updateCount(); });
     $filter?.addEventListener('input',function(){ var q=this.value.toLowerCase(); document.querySelectorAll('#tableGenerate tbody tr').forEach(function(tr){ var s=tr.getAttribute('data-search')||''; tr.style.display=s.indexOf(q)>-1?'':'none'; }); });
 
-    function loadBatches(){
-        fetch(statusUrl,{headers:{'X-Requested-With':'XMLHttpRequest'}}).then(function(r){ return r.json(); }).then(function(res){
-            if(!res.ok) throw new Error(res.message||'Gagal load');
-            var active=res.worker_active;
-            if($worker){
-                $worker.className='alert small py-2 '+(active?'alert-success':'alert-danger');
-                $worker.textContent=active?'Worker PDF aktif':'Worker PDF tidak aktif - batch tidak akan diproses. Jalankan: node tools/bracket-pdf-worker.js';
-            }
-            renderBatches(res.batches||[]);
-        }).catch(function(e){ if($worker){ $worker.className='alert alert-warning small py-2'; $worker.textContent='Gagal memuat status worker: '+e.message; } });
+    function esc(v){ var d=document.createElement('div'); d.textContent=String(v); return d.innerHTML.replace(/"/g,'&quot;'); }
+    // Sesi/token kedaluwarsa dibalas halaman HTML, bukan JSON.
+    function requestJson(url,options){
+        options=options||{};
+        options.headers={'X-Requested-With':'XMLHttpRequest'};
+        return fetch(url,options).then(function(r){
+            return r.json().catch(function(){ throw new Error('Sesi habis atau server bermasalah (HTTP '+r.status+'). Muat ulang halaman.'); });
+        });
     }
+
+    function showWorker(active,installed){
+        var state=active?'active':(installed?'stopped':'missing');
+        document.querySelectorAll('[data-worker-state]').forEach(function(el){ el.hidden=el.getAttribute('data-worker-state')!==state; });
+        $worker.className='alert small py-2 '+(active?'alert-success':'alert-danger');
+        $worker.textContent=active?'Worker PDF aktif':'Worker PDF tidak aktif. Ikuti Panduan Worker PDF di atas.';
+    }
+
+    function loadBatches(){
+        return requestJson(statusUrl).then(function(res){
+            if(!res.ok) throw new Error(res.message||'Gagal memuat riwayat');
+            showWorker(res.worker_active,res.worker_installed);
+            renderBatches(res.batches||[]);
+        }).catch(function(e){ $worker.className='alert alert-warning small py-2'; $worker.textContent='Gagal memuat status worker: '+e.message; });
+    }
+    // Berkala supaya status worker berubah tanpa muat ulang halaman.
+    function refresh(){ loadBatches().then(function(){ setTimeout(refresh,5000); }); }
 
     function renderBatches(batches){
         if(!batches.length){ $batchList.innerHTML='<div class="text-muted small text-center py-3">Belum ada batch.</div>'; return; }
@@ -101,7 +119,7 @@
         batches.forEach(function(b){
             var pct=b.total?Math.round((b.processed/b.total)*100):0;
             html+='<div class="border rounded-3 p-3 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">';
-            html+='<div><code class="small">'+b.job_id.slice(0,8)+'</code> <span class="badge bg-'+(b.status==='completed'?'success':(b.status==='failed'?'danger':'warning'))+' ms-2">'+b.status+'</span><div class="small text-muted">'+b.message+' — '+b.created_at+'</div><div class="progress mt-1" style="height:6px; width:160px;"><div class="progress-bar" style="width:'+pct+'%"></div></div></div>';
+            html+='<div><code class="small">'+esc(b.job_id.slice(0,8))+'</code> <span class="badge bg-'+(b.status==='completed'?'success':(b.status==='failed'?'danger':'warning'))+' ms-2">'+esc(b.status)+'</span><div class="small text-muted">'+esc(b.message)+' — '+esc(new Date(b.created_at).toLocaleString('id-ID'))+'</div><div class="progress mt-1" style="height:6px; width:160px;"><div class="progress-bar" style="width:'+pct+'%"></div></div></div>';
             html+='<div class="d-flex gap-2 flex-wrap">';
             if(b.status==='completed'){ html+='<a href="'+downloadBase+b.job_id+'/zip" class="btn btn-sm btn-admin-brand rounded-pill">Download ZIP</a>'; }
             html+='<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill btn-check-status" data-id="'+b.job_id+'">Cek Status</button>';
@@ -114,10 +132,10 @@
         var btn=e.target.closest('.btn-check-status');
         if(!btn) return;
         var id=btn.getAttribute('data-id');
-        fetch(statusSingleBase+id).then(function(r){return r.json();}).then(function(res){
-            if(res.ok){ Swal.fire({title:'Status '+res.status, html: '<p>'+res.message+'</p><p>'+res.processed+'/'+res.total+'</p>', icon: res.status==='completed'?'success':'info'}); }
+        requestJson(statusSingleBase+id).then(function(res){
+            if(res.ok){ Swal.fire({title:'Status '+res.status, html: '<p>'+esc(res.message)+'</p><p>'+res.processed+'/'+res.total+'</p>', icon: res.status==='completed'?'success':'info'}); }
             else Swal.fire('Gagal', res.message||'Tidak ditemukan','error');
-        });
+        }).catch(function(e){ toastr.error(e.message); });
     });
 
     var polling=null;
@@ -125,26 +143,32 @@
         var selected=[];
         getChecks().forEach(function(cb){ if(cb.checked) selected.push(cb.value); });
         if(!selected.length){ toastr.warning('Pilih minimal satu peserta'); return; }
-        Swal.fire({title:'Generate '+selected.length+' sertifikat?', text:'Proses akan berjalan di background via worker PDF.', icon:'question', showCancelButton:true, confirmButtonColor:'#c60000', confirmButtonText:'Ya, Generate'}).then(function(r){
+        Swal.fire({title:'Generate '+selected.length+' '+noun+'?', text:'Proses akan berjalan di background via worker PDF.', icon:'question', showCancelButton:true, confirmButtonColor:'#c60000', confirmButtonText:'Ya, Generate'}).then(function(r){
             if(!r.isConfirmed) return;
             var fd=new FormData();
             fd.append(csrfName,csrfHash);
-            selected.forEach(function(v){ fd.append('peserta[]',v); });
-            fetch(generateUrl,{method:'POST',body:fd,headers:{'X-Requested-With':'XMLHttpRequest'}}).then(function(r){return r.json();}).then(function(res){
+            // Satu field JSON agar pilihan banyak tidak terpotong max_input_vars.
+            fd.append('peserta',JSON.stringify(selected));
+            var $btn=document.getElementById('btnGenerate');
+            $btn.disabled=true;
+            requestJson(generateUrl,{method:'POST',body:fd}).then(function(res){
                 if(res.csrf_hash) csrfHash=res.csrf_hash;
                 if(!res.ok) throw new Error(res.message||'Gagal create job');
                 toastr.success('Job dibuat: '+res.job_id.slice(0,8));
                 $jobStatus.classList.remove('d-none');
                 startPolling(res.job_id);
                 loadBatches();
-            }).catch(function(e){ toastr.error(e.message); });
+            }).catch(function(e){ toastr.error(e.message); }).then(function(){ $btn.disabled=false; });
         });
     });
 
     function startPolling(jobId){
         if(polling) clearInterval(polling);
+        $jobFiles.innerHTML='';
+        $jobProgress.classList.remove('bg-success','bg-danger');
+        $jobProgress.classList.add('progress-bar-animated');
         function poll(){
-            fetch(statusSingleBase+jobId).then(function(r){return r.json();}).then(function(res){
+            requestJson(statusSingleBase+jobId).then(function(res){
                 if(!res.ok){ $jobMessage.textContent=res.message||'Job tidak ditemukan'; return; }
                 var pct=res.total?Math.round((res.processed/res.total)*100):0;
                 $jobProgress.style.width=pct+'%'; $jobProgress.textContent=pct+'% ('+res.processed+'/'+res.total+')';
@@ -156,7 +180,7 @@
                     $jobFiles.innerHTML='<a href="'+downloadBase+jobId+'/zip" class="btn btn-sm btn-admin-brand rounded-pill">Download ZIP</a>';
                     if(res.files && res.files.length){
                         var html='';
-                        res.files.forEach(function(f){ html+='<a href="'+downloadBase+jobId+'/'+f.id+'" class="btn btn-sm btn-outline-secondary rounded-pill">'+f.name+'</a>'; });
+                        res.files.forEach(function(f){ html+='<a href="'+downloadBase+jobId+'/'+f.id+'" class="btn btn-sm btn-outline-secondary rounded-pill">'+esc(f.name)+'</a>'; });
                         $jobFiles.innerHTML+=html;
                     }
                     loadBatches();
@@ -164,13 +188,13 @@
                     clearInterval(polling);
                     $jobProgress.classList.add('bg-danger');
                 }
-            });
+            }).catch(function(e){ clearInterval(polling); $jobMessage.textContent=e.message; });
         }
         poll();
         polling=setInterval(poll,2000);
     }
 
-    loadBatches();
+    refresh();
     updateCount();
 })();
 </script>

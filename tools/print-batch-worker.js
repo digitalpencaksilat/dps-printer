@@ -1,16 +1,20 @@
 #!/usr/bin/env node
+// Worker batch PDF DPS Printer: memproses antrean sertifikat dan SPTJM buatan panel web.
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { randomUUID } = require('node:crypto');
 const { pathToFileURL, fileURLToPath } = require('node:url');
 const { chromium } = require('playwright');
-const { PDFDocument } = require('pdf-lib');
 const JSZip = require('jszip');
 
 const repoRoot = path.resolve(__dirname, '..');
 const JOB_ID = /^[a-f0-9]{32}$/;
 const PART_FILE = /^part-[0-9]{4,}\.html$/;
+const KINDS = {
+  sertifikat: { label: 'Sertifikat', landscape: true, assets: ['certificate-background.png'] },
+  sptjm: { label: 'SPTJM', landscape: false, assets: [] },
+};
 const now = () => Math.floor(Date.now() / 1000);
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 function atomicJson(file, value) {
@@ -23,10 +27,7 @@ function regularFile(file) {
 }
 function validateManifest(manifest, id) {
   if (!manifest || !JOB_ID.test(id) || manifest.version !== 1 || manifest.id !== id ||
-      (manifest.kind === 'sertifikat'
-        ? !((Number.isSafeInteger(manifest.owner_admin_id) && manifest.owner_admin_id > 0) ||
-            (typeof manifest.owner_admin_id === 'string' && /^[1-9][0-9]*$/.test(manifest.owner_admin_id)))
-        : !['string', 'number'].includes(typeof manifest.owner)) ||
+      !Object.hasOwn(KINDS, manifest.kind) || !/^[1-9][0-9]*$/.test(String(manifest.owner_admin_id)) ||
       !Number.isInteger(manifest.created_at) || manifest.created_at < 0 ||
       !Array.isArray(manifest.parts) || !manifest.parts.length) {
     throw new Error('Invalid manifest header or empty parts');
@@ -36,17 +37,11 @@ function validateManifest(manifest, id) {
     if (!part || typeof part.file !== 'string' || !PART_FILE.test(part.file) || typeof part.label !== 'string' || seen.has(part.file)) {
       throw new Error('Invalid or duplicate manifest part');
     }
-    if (manifest.kind === 'sertifikat' && (!['tanding', 'seni'].includes(part.jenis) ||
-        ![part.participant, part.contingent].every(name => typeof name === 'string' && name.trim()))) {
-      throw new Error('Invalid certificate part');
+    if (!['tanding', 'seni'].includes(part.jenis) ||
+        ![part.participant, part.contingent].every(name => typeof name === 'string' && name.trim())) {
+      throw new Error('Invalid batch part');
     }
     seen.add(part.file);
-  }
-  if (manifest.base_url !== undefined) {
-    const url = new URL(manifest.base_url);
-    if (!['http:', 'https:'].includes(url.protocol) || !['localhost', '127.0.0.1'].includes(url.hostname) || url.username || url.password) {
-      throw new Error('base_url must use localhost or 127.0.0.1');
-    }
   }
   return manifest;
 }
@@ -63,23 +58,23 @@ function resolveMissing(dir) {
     return path.join(resolveMissing(path.dirname(dir)), path.basename(dir));
   }
 }
-const localCertificateStorage = path.join(repoRoot, 'uploads/sertifikat-generate');
-const certificateDenyWeb = '<IfModule authz_core_module>\nRequire all denied\n</IfModule>\n<IfModule !authz_core_module>\nDeny from all\n</IfModule>\n';
+const localStorage = path.join(repoRoot, 'uploads/print-batch');
+const denyWeb = '<IfModule authz_core_module>\nRequire all denied\n</IfModule>\n<IfModule !authz_core_module>\nDeny from all\n</IfModule>\n';
 
-function certificateStorage(configured, queue) {
+function batchStorage(configured, queue) {
   const requested = path.resolve(configured);
   const storage = resolveMissing(requested);
-  if (requested === localCertificateStorage && storage === path.join(fs.realpathSync(repoRoot), 'uploads/sertifikat-generate') &&
+  if (requested === localStorage && storage === path.join(fs.realpathSync(repoRoot), 'uploads/print-batch') &&
       !within(queue, storage) && !within(storage, queue)) {
     const deny = path.join(storage, '.htaccess');
     regularFile(deny);
-    if (fs.readFileSync(deny, 'utf8') !== certificateDenyWeb) throw new Error('Certificate storage requires its Apache access deny rule');
+    if (fs.readFileSync(deny, 'utf8') !== denyWeb) throw new Error('Print batch storage requires its Apache access deny rule');
     return storage;
   }
   const web = fs.realpathSync(path.dirname(repoRoot));
   if ([requested, storage].some(dir => within(web, dir) || within(dir, web) ||
       within(queue, dir) || within(dir, queue))) {
-    throw new Error('Certificate storage must be separate from the web and queue directories');
+    throw new Error('Print batch storage must be separate from the web and queue directories');
   }
   fs.mkdirSync(storage, { recursive: true, mode: 0o770 });
   return storage;
@@ -95,12 +90,13 @@ function uniqueName(display, used, extension = '', limit = 55) {
   return name;
 }
 
-async function renderCertificates({ browser, dir, manifest, timeout, storage, checkStopping, progress }) {
+async function renderBatch({ browser, dir, manifest, timeout, storage, checkStopping, progress }) {
   const destination = path.join(storage, manifest.id);
   const requireNewDestination = () => {
-    if (fs.lstatSync(destination, { throwIfNoEntry: false })) throw new Error('Certificate result already exists');
+    if (fs.lstatSync(destination, { throwIfNoEntry: false })) throw new Error('Batch result already exists');
   };
   requireNewDestination();
+  const kind = KINDS[manifest.kind];
   const staging = fs.mkdtempSync(path.join(storage, `.building-${manifest.id}-`));
   try {
     const zip = new JSZip();
@@ -109,7 +105,7 @@ async function renderCertificates({ browser, dir, manifest, timeout, storage, ch
     const files = [];
     for (const part of manifest.parts) {
       checkStopping();
-      const pdf = await renderPart(browser, dir, part, timeout, true);
+      const pdf = await renderPart(browser, dir, part, timeout, kind.landscape);
       if (!folders.has(part.contingent)) {
         folders.set(part.contingent, { folder: uniqueName(part.contingent, usedFolders), used: new Set() });
       }
@@ -118,7 +114,7 @@ async function renderCertificates({ browser, dir, manifest, timeout, storage, ch
       const participant = uniqueName(part.participant, new Set()).replace(/\s+/g, '-');
       const contingent = folder.replace(/\s+/g, '-');
       const jenis = part.jenis === 'tanding' ? 'Tanding' : 'Seni';
-      const name = uniqueName(`Sertifikat-${contingent}-${participant}-${jenis}`, used, '.pdf', 130);
+      const name = uniqueName(`${kind.label}-${contingent}-${participant}-${jenis}`, used, '.pdf', 130);
       fs.writeFileSync(path.join(staging, `${id}.pdf`), pdf, { mode: 0o660 });
       zip.file(`${folder}/${name}`, pdf);
       files.push({ id, name, folder, participant: part.participant, contingent: part.contingent, jenis: part.jenis });
@@ -128,7 +124,7 @@ async function renderCertificates({ browser, dir, manifest, timeout, storage, ch
     const archive = await zip.generateAsync({ type: 'nodebuffer' });
     checkStopping();
     fs.writeFileSync(path.join(staging, 'result.zip'), archive, { mode: 0o660 });
-    atomicJson(path.join(staging, 'result.json'), { owner_admin_id: manifest.owner_admin_id, files });
+    atomicJson(path.join(staging, 'result.json'), { kind: manifest.kind, owner_admin_id: manifest.owner_admin_id, files });
     fs.chmodSync(staging, 0o770);
     requireNewDestination();
     fs.renameSync(staging, destination);
@@ -150,7 +146,7 @@ function allowedUrl(value, jobDir) {
   } catch { return false; }
 }
 
-async function renderPart(browser, jobDir, part, timeout, preservePageMargins = false) {
+async function renderPart(browser, jobDir, part, timeout, landscape) {
   const context = await browser.newContext({ serviceWorkers: 'block' });
   const errors = [];
   try {
@@ -174,8 +170,8 @@ async function renderPart(browser, jobDir, part, timeout, preservePageMargins = 
     page.on('response', response => { if (response.status() >= 400) errors.push(`Asset HTTP ${response.status()}: ${response.url()}`); });
     await page.emulateMedia({ media: 'print' });
     await page.goto(pathToFileURL(path.join(jobDir, part.file)).href, { waitUntil: 'load', timeout });
-    await page.waitForFunction(() => window.__bracketPdfReady === true || Boolean(window.__bracketPdfError), null, { timeout });
-    const renderError = await page.evaluate(() => window.__bracketPdfError || null);
+    await page.waitForFunction(() => window.__printBatchReady === true || Boolean(window.__printBatchError), null, { timeout });
+    const renderError = await page.evaluate(() => window.__printBatchError || null);
     if (renderError) throw new Error(String(renderError));
     await page.waitForFunction(() => Array.from(document.images).every(image => image.complete) &&
       (!document.fonts || document.fonts.status === 'loaded'), null, { timeout });
@@ -183,15 +179,7 @@ async function renderPart(browser, jobDir, part, timeout, preservePageMargins = 
       .filter(image => !image.naturalWidth).map(image => image.currentSrc || image.src));
     errors.push(...missing.map(url => `Missing image: ${url}`));
     if (errors.length) throw new Error(errors.join('; '));
-    // Brackets use full-bleed pages; score sheets retain their CSS print margins.
-    if (!preservePageMargins) {
-      await page.addStyleTag({ content: '@page { margin: 0 !important; } @media print { html, body { margin: 0 !important; } }' });
-    }
-    // Refit after final print rules and assets, rather than relying on earlier layout.
-    await page.evaluate(() => {
-      if (document.querySelector('[data-seni-print-page]')) window.BracketPrintEnhancer.enhanceForPrint();
-    });
-    const pdf = await page.pdf({ format: 'A4', landscape: true, margin: { top: '0', right: '0', bottom: '0', left: '0' }, preferCSSPageSize: true, printBackground: true, timeout });
+    const pdf = await page.pdf({ format: 'A4', landscape, margin: { top: '0', right: '0', bottom: '0', left: '0' }, preferCSSPageSize: true, printBackground: true, timeout });
     if (errors.length) throw new Error(errors.join('; '));
     return pdf;
   } catch (error) {
@@ -199,8 +187,8 @@ async function renderPart(browser, jobDir, part, timeout, preservePageMargins = 
   } finally { await context.close(); }
 }
 
-async function runWorker({ root = path.resolve(repoRoot, 'application/cache/bracket_pdf_jobs'), poll = 1000, timeout = 60000, once = false,
-  storage = process.env.DPS_CERTIFICATE_STORAGE || localCertificateStorage } = {}) {
+async function runWorker({ root = path.resolve(repoRoot, 'application/cache/print_batch_jobs'), poll = 1000, timeout = 60000, once = false,
+  storage = process.env.DPS_PRINT_BATCH_STORAGE || localStorage } = {}) {
   process.umask(0o007);
   fs.mkdirSync(root, { recursive: true, mode: 0o770 });
   root = fs.realpathSync(root);
@@ -223,6 +211,7 @@ async function runWorker({ root = path.resolve(repoRoot, 'application/cache/brac
   process.on('SIGTERM', stop);
   const heartbeat = () => atomicJson(path.join(root, 'worker.json'), { updated_at: now(), pid: process.pid });
   heartbeat();
+  if (!once) console.log('Worker batch PDF DPS Printer aktif. Tekan Ctrl+C untuk berhenti.');
   const timer = setInterval(heartbeat, 5000);
   try {
     do {
@@ -253,33 +242,16 @@ async function runWorker({ root = path.resolve(repoRoot, 'application/cache/brac
           const manifest = validateManifest(readJson(path.join(dir, 'manifest.json')), entry.name);
           total = manifest.parts.length;
           for (const part of manifest.parts) regularFile(path.join(dir, part.file));
-          const certificate = manifest.kind === 'sertifikat';
-          let certificateDir;
-          if (certificate) {
-            regularFile(path.join(dir, 'certificate-background.png'));
-            certificateDir = certificateStorage(storage, root);
-          }
-          report('processing', completed, total, 'Starting PDF rendering');
+          for (const asset of KINDS[manifest.kind].assets) regularFile(path.join(dir, asset));
+          const destination = batchStorage(storage, root);
+          report('processing', completed, total, 'Menyiapkan PDF');
           if (!browser || !browser.isConnected()) browser = await chromium.launch({ headless: true });
           const checkStopping = () => {
             if (stopping) throw new Error('Worker shutdown interrupted job; create a new job to retry');
           };
-          const progress = part => report('processing', ++completed, total, `Rendered ${part.label}`);
-          if (certificate) {
-            await renderCertificates({ browser, dir, manifest, timeout, storage: certificateDir, checkStopping, progress });
-            report('completed', completed, total, 'Certificate PDFs and ZIP ready');
-            continue;
-          }
-          const merged = await PDFDocument.create();
-          for (const part of manifest.parts) {
-            checkStopping();
-            const source = await PDFDocument.load(await renderPart(browser, dir, part, timeout, ['nilai_tanding', 'nilai_seni'].includes(manifest.kind)));
-            for (const page of await merged.copyPages(source, source.getPageIndices())) merged.addPage(page);
-            progress(part);
-          }
-          fs.writeFileSync(path.join(dir, 'result.pdf.tmp'), await merged.save(), { mode: 0o660 });
-          fs.renameSync(path.join(dir, 'result.pdf.tmp'), path.join(dir, 'result.pdf'));
-          report('completed', completed, total, 'PDF ready');
+          const progress = part => report('processing', ++completed, total, `Selesai ${part.label}`);
+          await renderBatch({ browser, dir, manifest, timeout, storage: destination, checkStopping, progress });
+          report('completed', completed, total, 'PDF dan ZIP siap');
         } catch (error) {
           report('failed', completed, total, error.message);
           console.error(`${entry.name}: ${error.message}`);

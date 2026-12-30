@@ -29,7 +29,6 @@ $this->load->view('layouts/admin', [
         'printer/cetak_tanding' => 'cetak_tanding',
         'printer/cetak_seni' => 'cetak_seni',
         'printer/pengaturan_tata_letak' => 'tata_letak',
-        'printer/generate_sertifikat' => 'generate_sertifikat',
         'sptjm/daftar' => ($jenis ?? 'tanding') === 'tanding' ? 'sptjm_tanding' : 'sptjm_seni',
         'sptjm/settings' => 'sptjm_settings',
     ][$main_view ?? ''] ?? 'dashboard'),

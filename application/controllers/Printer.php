@@ -36,7 +36,7 @@ class Printer extends MY_Controller
             }
         }else{
             if(in_array(strtolower($method), ['create_certificate_job','certificate_job_status','download_certificate','certificate_batches'],true)){
-                return $this->certificate_json(['ok'=>false,'message'=>'Akses ditolak.'],403);
+                return $this->batch_json(['ok'=>false,'message'=>'Akses ditolak.'],403);
             }
             return $this->access_denied();
         }
@@ -134,100 +134,36 @@ class Printer extends MY_Controller
     }
 
     // ---- settings ---
-    private function certificate_owner()
-    {
-        $id = $this->session->userdata('id_admin');
-        return $this->session->userdata('level')==='printer' && (is_int($id)||is_string($id)) && preg_match('/\A[1-9][0-9]*\z/',(string)$id) ? (string)$id : null;
-    }
-    private function certificate_json(array $data,$code=200)
-    {
-        $data['csrf_hash']=$this->security->get_csrf_hash();
-        return $this->output->set_status_header($code)->set_header('Cache-Control','private, no-store')->set_content_type('application/json')->set_output(json_encode($data, JSON_INVALID_UTF8_SUBSTITUTE));
-    }
-
+    // ---- generate batch sertifikat ---
     public function generate_sertifikat()
     {
-        if(!$this->certificate_owner()) return $this->access_denied();
         if($this->input->method(true)!=='GET') return $this->not_found();
-        $this->security->csrf_set_cookie();
-        $this->output->set_header('Cache-Control: private, no-store');
-        $this->load->library('Certificate_jobs');
-        $data['title']='Generate Sertifikat';
-        $data['main_view']='printer/generate_sertifikat';
-        $data['peserta']=array_values($this->certificate_jobs->participants());
-        return $this->return_view($data);
+        $this->batch_page('Certificate_jobs', 'generate_sertifikat', [
+            'title' => 'Generate Batch Sertifikat',
+            'description' => 'Pilih peserta lalu generate sertifikat sekaligus dalam PDF dan ZIP.',
+            'noun' => 'sertifikat',
+            'base' => 'generate-sertifikat',
+        ]);
     }
 
     public function create_certificate_job()
     {
-        return $this->certificate_request('POST', function($owner){
-            // untuk CSRF, karena batch endpoint dikecualikan di config, kita validasi manual jika config aktif secara global
-            if($this->config->item('csrf_protection')){
-                $token = $this->input->post($this->security->get_csrf_token_name());
-                $cookie = $this->input->cookie($this->config->item('cookie_prefix').$this->config->item('csrf_cookie_name'));
-                if(!is_string($token)||!is_string($cookie)||!preg_match('/\A[a-f0-9]{32}\z/i',$cookie)||!hash_equals($cookie,$token)){
-                    return $this->certificate_json(['ok'=>false,'message'=>'Token keamanan tidak valid. Muat ulang halaman.'],403);
-                }
-                $this->security->csrf_verify();
-            }
-            $selection=$this->input->post('peserta');
-            if(is_string($selection)) $selection=json_decode($selection);
-            return $this->certificate_json(['ok'=>true]+$this->certificate_jobs->create($owner,$selection),201);
-        });
+        return $this->batch_create('Certificate_jobs');
     }
 
     public function certificate_job_status($id=null)
     {
-        return $this->certificate_request('GET', function($owner) use($id){
-            $job=$this->certificate_jobs->status($owner,$id);
-            return $job ? $this->certificate_json(['ok'=>true]+$job) : $this->certificate_json(['ok'=>false,'message'=>'Batch tidak ditemukan.'],404);
-        });
+        return $this->batch_status('Certificate_jobs', $id);
     }
 
     public function certificate_batches()
     {
-        return $this->certificate_request('GET', function($owner){
-            return $this->certificate_json(['ok'=>true,'batches'=>$this->certificate_jobs->batches($owner),'worker_active'=>$this->certificate_jobs->worker_alive()]);
-        });
+        return $this->batch_history('Certificate_jobs');
     }
 
     public function download_certificate($id=null,$artifact=null)
     {
-        return $this->certificate_request('GET', function($owner) use($id,$artifact){
-            $file=$this->certificate_jobs->artifact($owner,$id,$artifact);
-            $stream=$file ? @fopen($file['path'],'rb') : false;
-            if(!$stream) return $this->certificate_json(['ok'=>false,'message'=>'File tidak ditemukan.'],404);
-            session_write_close();
-            while(ob_get_level()>0){ if(!ob_end_clean()){ fclose($stream); throw new RuntimeException('buffer clear fail'); } }
-            header('Content-Type: '.$file['type']);
-            header('Content-Disposition: attachment; filename="'.$file['fallback'].'"; filename*=UTF-8\'\''.rawurlencode($file['name']));
-            header('Cache-Control: private, no-store');
-            header('X-Content-Type-Options: nosniff');
-            header('Content-Length: '.fstat($stream)['size']);
-            fpassthru($stream);
-            fclose($stream);
-            exit;
-        });
-    }
-
-    private function certificate_request($method, callable $action)
-    {
-        if(!($owner=$this->certificate_owner())){
-            return $this->certificate_json(['ok'=>false,'message'=>'Akses ditolak.'],403);
-        }
-        if($this->input->method(true)!==$method){
-            $this->output->set_header('Allow: '.$method);
-            return $this->certificate_json(['ok'=>false,'message'=>'Gunakan '.$method.'.'],405);
-        }
-        try{
-            $this->load->library('Certificate_jobs');
-            return $action($owner);
-        }catch(InvalidArgumentException $e){
-            return $this->certificate_json(['ok'=>false,'message'=>$e->getMessage()],422);
-        }catch(Throwable $e){
-            log_message('error','Certificate jobs: '.$e->getMessage());
-            return $this->certificate_json(['ok'=>false,'message'=>'Layanan sertifikat tidak tersedia.'],503);
-        }
+        return $this->batch_download('Certificate_jobs', $id, $artifact);
     }
 
     // Editor layout

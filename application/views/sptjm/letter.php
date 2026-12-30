@@ -4,6 +4,8 @@ $profile = (array) $profile;
 $image_urls = (array) ($image_urls ?? []);
 $kop = $image_urls['kop'] ?? $kop_url ?? '';
 $is_preview = ($is_preview ?? false) === true;
+// Snapshot untuk worker batch: tanpa tombol, tanpa dialog cetak, tanpa <img> kosong.
+$is_batch = ($is_batch ?? false) === true;
 $layout = [
     'content_top_mm' => 58,
     'content_bottom_mm' => 20,
@@ -112,11 +114,13 @@ $placeDate = implode(', ', array_filter([$profile['kota'] ?? '', $profile['tangg
     </style>
 </head>
 <body>
-    <?php if (!$is_preview): ?>
+    <?php if (!$is_preview && !$is_batch): ?>
         <div class="print-tools"><button type="button" onclick="window.print()">Cetak surat</button></div>
     <?php endif; ?>
     <main class="sheet">
+        <?php if (!$is_batch || !empty($image_urls['background'])): ?>
         <img id="sptjm-image-background" class="letter-image letter-background" alt=""<?php if (!empty($image_urls['background'])): ?> src="<?= html_escape($image_urls['background']) ?>"<?php endif; ?>>
+        <?php endif; ?>
         <div class="letter-content">
         <header>
             <?php if (!empty($kop)): ?>
@@ -158,15 +162,21 @@ $placeDate = implode(', ', array_filter([$profile['kota'] ?? '', $profile['tangg
             <div class="signature-title" data-sptjm-text="teks_jabatan_ttd"<?= $hidden($profile['teks_jabatan_ttd'] === '') ?>><?= $text('teks_jabatan_ttd') ?></div>
             <div class="signature-space" aria-hidden="true">
                 <div class="signature-images">
+                    <?php if (!$is_batch || !empty($image_urls['cap'])): ?>
                     <img id="sptjm-image-cap" class="letter-image signature-image cap" alt=""<?php if (!empty($image_urls['cap'])): ?> src="<?= html_escape($image_urls['cap']) ?>"<?php endif; ?>>
+                    <?php endif; ?>
+                    <?php if (!$is_batch || !empty($image_urls['ttd'])): ?>
                     <img id="sptjm-image-ttd" class="letter-image signature-image ttd" alt=""<?php if (!empty($image_urls['ttd'])): ?> src="<?= html_escape($image_urls['ttd']) ?>"<?php endif; ?>>
+                    <?php endif; ?>
                 </div>
             </div>
             <div class="signature-name" data-sptjm-profile="nama"><?= html_escape($profile['nama']) ?></div>
         </div>
         </div>
     </main>
-    <?php if (!$is_preview): ?>
+    <?php if ($is_batch): ?>
+        <script>window.addEventListener('load', function () { window.__printBatchReady = true; });</script>
+    <?php elseif (!$is_preview): ?>
         <script>window.addEventListener('load', function () { window.print(); });</script>
     <?php endif; ?>
 </body>

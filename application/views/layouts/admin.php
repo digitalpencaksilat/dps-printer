@@ -89,9 +89,19 @@ if(empty($eventLogoV)) $eventLogoV = $logoPath;
                         </div>
                     </div>
 
-                    <a class="admin-nav-link <?= $activeMenu==='generate_sertifikat'?'active':'' ?>" href="<?= site_url('generate-sertifikat') ?>">
-                        <span class="label-block"><i class="fas fa-file-zipper"></i><span>Generate Batch PDF</span></span>
-                    </a>
+                    <?php $isGenerate = in_array($activeMenu, ['generate_sertifikat','generate_sptjm'], true); ?>
+                    <div>
+                        <a class="admin-nav-link <?= $isGenerate?'active':'' ?>" data-bs-toggle="collapse" href="#printerGenerateSubmenu" role="button" aria-expanded="<?= $isGenerate?'true':'false' ?>" aria-controls="printerGenerateSubmenu">
+                            <span class="label-block"><i class="fas fa-file-zipper"></i><span>Generate Batch</span></span>
+                            <i class="fas fa-chevron-right chevron"></i>
+                        </a>
+                        <div class="admin-submenu collapse <?= $isGenerate?'show':'' ?>" id="printerGenerateSubmenu">
+                            <div class="admin-submenu-inner">
+                                <a class="admin-submenu-link <?= $activeMenu==='generate_sertifikat'?'active':'' ?>" href="<?= site_url('generate-sertifikat') ?>">Sertifikat</a>
+                                <a class="admin-submenu-link <?= $activeMenu==='generate_sptjm'?'active':'' ?>" href="<?= site_url('sptjm/generate') ?>">SPTJM</a>
+                            </div>
+                        </div>
+                    </div>
 
                 </nav>
             </div>

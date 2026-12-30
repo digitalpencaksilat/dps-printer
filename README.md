@@ -47,7 +47,7 @@ flowchart LR
     Op([Operator]) --> Web[DPS Printer<br/>CodeIgniter 3]
     Web <--> DB[(Database event<br/>bersama dps)]
     DPS[Aplikasi dps] <--> DB
-    Web -->|antrean job| Queue[/application/cache/bracket_pdf_jobs/]
+    Web -->|antrean job| Queue[/application/cache/print_batch_jobs/]
     Queue --> Worker[Worker Node.js<br/>Playwright]
     Worker --> Out[/PDF / ZIP/]
     Web -->|unduh| Out
@@ -72,7 +72,7 @@ flowchart LR
    cp application/config/encryption_key.local.example.php application/config/encryption_key.local.php
    php -r "echo bin2hex(random_bytes(32));"   # tempel hasilnya ke file tadi
    ```
-5. Beri akun Apache akses tulis ke `application/cache/sessions/`, `application/cache/bracket_pdf_jobs/`, `application/logs/`, dan `uploads/`.
+5. Beri akun Apache akses tulis ke `application/cache/sessions/`, `application/cache/print_batch_jobs/`, `application/logs/`, dan `uploads/`.
 6. Buka `http://localhost/dps-printer/login` dan masuk dengan akun role `printer`. Ganti password bawaan sebelum dipakai di event.
 7. Upload background sertifikat lewat dashboard. File ini sengaja tidak disimpan di repository.
 
@@ -123,15 +123,19 @@ Membuka tinjauan tidak mengambil nomor. Klik cetak mengambil nomor bila belum ad
 
 ## 📦 Worker batch PDF
 
-Jalankan berdampingan dengan Apache:
+Satu worker melayani sertifikat dan SPTJM (macOS dan Linux). Lakukan instalasi selagi ada internet bila event berjalan offline.
 
 ```bash
 cd tools
-npm install          # sekaligus memasang Chromium Playwright
-npm run bracket-pdf:worker
+npm install                  # sekaligus memasang Chromium Playwright
+sh setup-permissions.sh      # sekali saja: izin bersama untuk Apache dan worker
+npm run print-batch:worker   # biarkan berjalan berdampingan dengan Apache
 ```
 
-Lalu buka menu **Generate Sertifikat**. Lakukan instalasi selagi ada internet bila event berjalan offline.
+Lalu buka menu **Generate Batch → Sertifikat** atau **SPTJM**. Panduan dan status worker tampil di kedua halaman.
+
+- Antrean ada di `application/cache/print_batch_jobs/`, hasil di `uploads/print-batch/` (tertutup dari web). Lokasi hasil bisa dipindah dengan env `DPS_PRINT_BATCH_STORAGE` pada Apache **dan** worker.
+- Generate batch mengambil nomor sertifikat atau SPTJM bagi peserta yang belum punya. Status cetak SPTJM tetap ditandai manual.
 
 ## 🗺 Route utama
 
@@ -141,7 +145,7 @@ Lalu buka menu **Generate Sertifikat**. Lakukan instalasi selagi ada internet bi
 | `/sertifikat/peserta-tanding`, `/sertifikat/peserta-seni` | Cetak sertifikat |
 | `/perolehan-medali-tanding`, `/perolehan-medali-seni` | Medali |
 | `/pengaturan-tata-letak` | Editor sertifikat |
-| `/generate-sertifikat` | Batch PDF/ZIP |
+| `/generate-sertifikat`, `/sptjm/generate` | Batch PDF/ZIP |
 | `/sptjm/pengaturan`, `/sptjm/peserta-tanding`, `/sptjm/peserta-seni` | SPTJM |
 
 Daftar lengkap: [`application/config/routes.php`](application/config/routes.php).

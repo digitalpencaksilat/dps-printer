@@ -17,6 +17,7 @@ uploads/**
 !uploads/**/
 !uploads/**/index.html
 !uploads/assets/LOGO_DIGITAL_PENCAK_SILAT.png
+!uploads/print-batch/.htaccess
 
 # Dependensi & artefak lokal
 tools/node_modules/
